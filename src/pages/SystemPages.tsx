@@ -1,0 +1,329 @@
+import { useMemo, useRef, useState } from "react";
+import { MessageCircle, Copy, Download, Upload, FileUp, FileDown, Database, RotateCcw, UserPlus, ShieldCheck, Save } from "lucide-react";
+import { useApp, useDb } from "../lib/store";
+import { PageHead } from "./Shell";
+import { Btn, Card, CardHead, Badge, Field, TableWrap, SearchBox, Avatar, Pagination, Confirm, StatusBadge } from "../components/ui";
+import { inr, fmtDateFull, waLink, billMessage, reminderMessage, downloadText, todayISO as fToday } from "../lib/format";
+import { customerBalance, monthNow, addMonths, monthLabel, todayISO } from "../lib/calc";
+import { exportXLSX, importXLSX, validateCustomers, validateProducts, validateMilk } from "../lib/excel";
+import { buildSeed } from "../lib/seed";
+import type { Role } from "../lib/types";
+
+/* ================= WHATSAPP ================= */
+export function WhatsAppPage() {
+  const db = useDb();
+  const { toast } = useApp();
+  const [sel, setSel] = useState<string | null>(null);
+  const [template, setTemplate] = useState<"bill" | "reminder">("reminder");
+  const [text, setText] = useState("");
+
+  const customers = useMemo(() =>
+    db.customers.filter((c) => c.active).map((c) => ({ c, bal: customerBalance(db, c.id) })).sort((a, b) => b.bal - a.bal),
+    [db]);
+  const owing = customers.filter((x) => x.bal > 0);
+
+  const pick = (id: string, tpl: "bill" | "reminder" = template) => {
+    setSel(id);
+    const c = db.customers.find((x) => x.id === id)!;
+    const bal = customerBalance(db, c.id);
+    const bill = [...db.bills].filter((b) => b.customerId === id).sort((a, b) => b.month.localeCompare(a.month))[0];
+    setText(tpl === "bill" && bill ? billMessage(db.settings, c, bill) : reminderMessage(db.settings, c, bal, monthNow()));
+  };
+
+  const send = (mobile: string) => {
+    if (!text.trim()) { toast("Message is empty", "bad"); return; }
+    window.open(waLink(mobile, text), "_blank");
+  };
+
+  return (
+    <div>
+      <PageHead title="WhatsApp Center" sub="Prefilled, professional messages — you always review before sending. Opens WhatsApp with the customer's number and message." />
+      <div className="grid lg:grid-cols-5 gap-4">
+        <Card className="lg:col-span-2">
+          <CardHead title="Customers" sub={`${owing.length} with pending balances`} right={<Badge tone={owing.length ? "bad" : "ok"}>{owing.length} owing</Badge>} />
+          <div className="px-2 pb-2 max-h-[520px] overflow-y-auto">
+            {customers.map(({ c, bal }) => (
+              <button key={c.id} onClick={() => pick(c.id)} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-left transition-colors ${sel === c.id ? "bg-pine-100 dark:bg-pine-900/40" : "hover:bg-pine-50 dark:hover:bg-dcard2"}`}>
+                <Avatar name={c.name} size={32} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-semibold truncate">{c.name}</span>
+                  <span className="block text-[11px] text-mute dark:text-dmute num">{c.mobile}</span>
+                </span>
+                {bal > 0 ? <span className="num font-bold text-[12.5px] text-bad-600 dark:text-red-300">{inr(bal)}</span> : <Badge tone="ok">clear</Badge>}
+              </button>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-3">
+          <CardHead title="Compose message" sub={sel ? `To: ${db.customers.find((c) => c.id === sel)?.name}` : "Pick a customer on the left"}
+            right={
+              <div className="flex gap-1.5">
+                <button onClick={() => { setTemplate("reminder"); if (sel) pick(sel, "reminder"); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${template === "reminder" ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline"}`}>Reminder</button>
+                <button onClick={() => { setTemplate("bill"); if (sel) pick(sel, "bill"); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${template === "bill" ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline"}`}>Full bill</button>
+              </div>
+            } />
+          <div className="px-4 pb-4">
+            <textarea className="inp !font-body min-h-[260px] leading-relaxed" value={text} onChange={(e) => setText(e.target.value)} placeholder="The message preview will appear here…" />
+            <div className="flex flex-wrap gap-2 mt-3">
+              <Btn onClick={() => sel && send(db.customers.find((c) => c.id === sel)!.mobile)} disabled={!sel}><MessageCircle size={14} /> Open in WhatsApp</Btn>
+              <Btn variant="outline" onClick={() => { navigator.clipboard?.writeText(text).then(() => toast("Message copied to clipboard", "ok")).catch(() => toast("Could not copy", "bad")); }} disabled={!text}><Copy size={14} /> Copy</Btn>
+            </div>
+            <div className="mt-5 pt-4 border-t border-line dark:border-dline">
+              <p className="lbl">Quick reminders — pending customers</p>
+              <div className="flex flex-wrap gap-1.5 mt-1">
+                {owing.slice(0, 10).map(({ c, bal }) => (
+                  <button key={c.id} onClick={() => window.open(waLink(c.mobile, reminderMessage(db.settings, c, bal, monthNow())), "_blank")}
+                    className="text-[11.5px] font-semibold px-2.5 py-1.5 rounded-lg bg-ok-100 text-ok-600 dark:bg-ok-500/15 dark:text-emerald-300 hover:brightness-95 transition-all inline-flex items-center gap-1.5">
+                    <MessageCircle size={11} /> {c.name.split(" ")[0]} · {inr(bal)}
+                  </button>
+                ))}
+                {owing.length === 0 && <p className="text-xs text-mute">No pending customers — nothing to remind! 🎉</p>}
+              </div>
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ================= EXCEL ================= */
+export function ExcelPage() {
+  const db = useDb();
+  const { importCustomers, importProducts, importMilk, toast } = useApp();
+  const [month, setMonth] = useState(monthNow());
+  const [impType, setImpType] = useState<"customers" | "products" | "milk">("customers");
+  const [parsed, setParsed] = useState<Record<string, unknown>[] | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [fname, setFname] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const onFile = async (file: File) => {
+    try {
+      const rows = await importXLSX(file);
+      setFname(file.name);
+      setParsed(rows);
+      setErrors([]);
+      toast(`Read ${rows.length} rows from ${file.name} — validate to continue`, "info");
+    } catch (e: any) {
+      toast(e.message ?? "Could not read file", "bad");
+    }
+  };
+
+  const validate = () => {
+    if (!parsed) return;
+    if (impType === "customers") { const r = validateCustomers(parsed); setErrors(r.errors); toast(`${r.ok.length} rows valid, ${r.errors.length} issues`, r.errors.length ? "warn" : "ok"); (window as any).__valid = r.ok; }
+    if (impType === "products") { const r = validateProducts(parsed); setErrors(r.errors); toast(`${r.ok.length} rows valid, ${r.errors.length} issues`, r.errors.length ? "warn" : "ok"); (window as any).__valid = r.ok; }
+    if (impType === "milk") { const r = validateMilk(parsed); setErrors(r.errors); toast(`${r.ok.length} rows valid, ${r.errors.length} issues`, r.errors.length ? "warn" : "ok"); (window as any).__valid = r.ok; }
+  };
+  const run = () => {
+    const ok = (window as any).__valid;
+    if (!ok?.length) { toast("Validate the file first", "bad"); return; }
+    if (impType === "customers") importCustomers(ok);
+    if (impType === "products") importProducts(ok);
+    if (impType === "milk") importMilk(ok);
+    setParsed(null); setErrors([]); setFname(""); (window as any).__valid = null;
+  };
+
+  const monthDays = new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate();
+
+  return (
+    <div>
+      <PageHead title="Excel Import / Export" sub="Move data in and out of ShopKhata — imports are validated before anything is saved" />
+      <div className="grid lg:grid-cols-2 gap-4">
+        <Card>
+          <CardHead title="Export to Excel" sub="One-click .xlsx downloads of live data" />
+          <div className="px-4 pb-4 grid sm:grid-cols-2 gap-2">
+            {[
+              ["Customers", () => exportXLSX("customers", [{ name: "Customers", rows: db.customers.map((c) => ({ Code: c.code, Name: c.name, Mobile: c.mobile, Address: c.address, "Opening Balance": c.openingBalance, "Default Milk Qty": c.defaultMilkQty, Active: c.active ? "yes" : "no", "Pending (₹)": customerBalance(db, c.id) })) }])],
+              ["Products", () => exportXLSX("products", [{ name: "Products", rows: db.products.map((p) => ({ Name: p.name, Unit: p.unit, "Price (₹)": p.price, "Cost (₹)": p.costPrice, Stock: p.stock, "Min Stock": p.minStock })) }])],
+              [`Milk sheet (${monthLabel(month)})`, () => exportXLSX(`milk-${month}`, [{ name: "Milk", rows: db.customers.map((c) => ({ Customer: c.name, ...Object.fromEntries(db.milkEntries.filter((e) => e.customerId === c.id && e.date.startsWith(month)).map((e) => [+e.date.slice(8, 10), e.absent ? "A" : e.qty])), })) }])],
+              ["Monthly bills", () => exportXLSX("bills", [{ name: "Bills", rows: db.bills.map((b) => ({ Customer: db.customers.find((c) => c.id === b.customerId)?.name, Month: b.month, Total: b.total, Paid: b.paymentsAmount, Pending: b.pending, Status: b.status })) }])],
+              ["Payments", () => exportXLSX("payments", [{ name: "Payments", rows: db.payments.map((p) => ({ Date: p.date, Customer: db.customers.find((c) => c.id === p.customerId)?.name, Amount: p.amount, Method: p.method, Ref: p.ref })) }])],
+              ["Staff & salaries", () => exportXLSX("staff", [{ name: "Workers", rows: db.workers.map((w) => ({ Name: w.name, Role: w.role, "Salary (₹)": w.monthlySalary })) }, { name: "Advances", rows: db.advances.map((a) => ({ Worker: db.workers.find((w) => w.id === a.workerId)?.name, Date: a.date, Amount: a.amount, Reason: a.reason })) }])],
+              ["Suppliers", () => exportXLSX("suppliers", [{ name: "Suppliers", rows: db.suppliers.map((s) => ({ Name: s.name, Mobile: s.mobile, Products: s.products })) }])],
+              ["Expenses", () => exportXLSX("expenses", [{ name: "Expenses", rows: db.expenses.map((e) => ({ Date: e.date, Category: e.category, Description: e.description, Amount: e.amount, Method: e.method })) }])],
+            ].map(([label, fn]) => (
+              <button key={label as string} onClick={fn as () => void} className="flex items-center justify-between gap-2 rounded-[10px] border border-line dark:border-dline px-3.5 py-3 text-[13px] font-semibold hover:border-pine-500 hover:bg-pine-50 dark:hover:bg-dcard2 transition-all text-left">
+                {label as string} <FileDown size={15} className="text-pine-600 dark:text-pine-300 shrink-0" />
+              </button>
+            ))}
+          </div>
+        </Card>
+
+        <Card>
+          <CardHead title="Import from Excel" sub="Customers, products or milk entries — expected columns shown below" />
+          <div className="px-4 pb-4">
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              {(["customers", "products", "milk"] as const).map((t) => (
+                <button key={t} onClick={() => { setImpType(t); setParsed(null); setErrors([]); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border capitalize transition-all ${impType === t ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline hover:border-pine-400"}`}>{t}</button>
+              ))}
+            </div>
+            <p className="text-[11.5px] text-mute dark:text-dmute mb-2">
+              {impType === "customers" && "Columns: Name, Mobile, Address, Opening Balance, Default Milk Qty"}
+              {impType === "products" && "Columns: Name, Unit, Price, Cost Price, Stock, Min Stock, Category"}
+              {impType === "milk" && "Columns: Customer, Date (YYYY-MM-DD), Qty (0.5 / 1 / A)"}
+            </p>
+            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+            <button onClick={() => fileRef.current?.click()} className="w-full rounded-[12px] border-2 border-dashed border-line dark:border-dline hover:border-pine-500 transition-colors py-8 flex flex-col items-center gap-2 text-mute dark:text-dmute">
+              <Upload size={22} className="text-pine-500" />
+              <span className="text-[13px] font-semibold text-ink dark:text-dink">{fname || "Choose a .xlsx / .csv file"}</span>
+              <span className="text-[11px]">Nothing is saved until you validate & import</span>
+            </button>
+            {parsed && (
+              <div className="mt-3 anim-pop">
+                <div className="flex items-center justify-between rounded-[10px] bg-pine-50 dark:bg-pine-900/25 px-3 py-2.5">
+                  <span className="text-[13px] font-semibold">{parsed.length} rows read</span>
+                  <div className="flex gap-2">
+                    <Btn size="xs" variant="outline" onClick={validate}>Validate</Btn>
+                    <Btn size="xs" onClick={run}><FileUp size={12} /> Import</Btn>
+                  </div>
+                </div>
+                {errors.length > 0 && (
+                  <div className="mt-2 rounded-[10px] bg-bad-100 dark:bg-bad-500/10 px-3 py-2.5 max-h-32 overflow-y-auto">
+                    {errors.slice(0, 20).map((e, i) => <p key={i} className="text-[12px] text-bad-600 dark:text-red-300">⚠ {e}</p>)}
+                    {errors.length > 20 && <p className="text-[12px] text-bad-600">…and {errors.length - 20} more</p>}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ================= AUDIT ================= */
+export function AuditPage() {
+  const db = useDb();
+  const [q, setQ] = useState("");
+  const [action, setAction] = useState("all");
+  const [page, setPage] = useState(1);
+  const per = 14;
+  const rows = useMemo(() =>
+    db.audit
+      .filter((a) => action === "all" || a.action === action)
+      .filter((a) => { const s = q.trim().toLowerCase(); return !s || a.detail.toLowerCase().includes(s) || a.user.toLowerCase().includes(s) || a.entity.includes(s); }),
+    [db, q, action]);
+  const actions = [...new Set(db.audit.map((a) => a.action))];
+  return (
+    <div>
+      <PageHead title="Audit Logs" sub="Every sensitive change — milk corrections, price changes, payments, salaries, restores — is recorded with who and when" />
+      <div className="flex flex-wrap gap-2 items-center mb-3">
+        <SearchBox value={q} onChange={(v) => { setQ(v); setPage(1); }} className="w-full sm:w-[260px]" placeholder="Search detail, user, entity…" />
+        <select className="inp !w-auto" value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }}>
+          <option value="all">All actions</option>
+          {actions.map((a) => <option key={a} value={a}>{a}</option>)}
+        </select>
+        <Badge tone="pine" className="ml-auto">{db.audit.length} events</Badge>
+      </div>
+      <TableWrap>
+        <table className="tbl">
+          <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Detail</th></tr></thead>
+          <tbody>
+            {rows.slice((page - 1) * per, page * per).map((a) => (
+              <tr key={a.id}>
+                <td className="num text-xs whitespace-nowrap">{fmtDateFull(a.at)} <span className="text-mute">{a.at.length > 10 ? a.at.slice(11, 16) : ""}</span></td>
+                <td><span className="font-semibold text-[12.5px]">{a.user}</span> <span className="text-[10.5px] text-mute capitalize">({a.role})</span></td>
+                <td><Badge tone={a.action === "CREATE" ? "ok" : a.action === "DELETE" || a.action === "REJECT" ? "bad" : a.action === "IMPORT" || a.action === "RESTORE" || a.action === "APPROVE" ? "info" : "warn"}>{a.action}</Badge></td>
+                <td className="num text-xs text-mute">{a.entity} <span className="text-pine-600 dark:text-pine-300">#{a.entityId}</span></td>
+                <td className="text-[12.5px]">{a.detail}</td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={5}><div className="py-12 text-center text-sm text-mute">No log entries match.</div></td></tr>}
+          </tbody>
+        </table>
+      </TableWrap>
+      <Pagination page={page} setPage={setPage} total={rows.length} per={per} />
+    </div>
+  );
+}
+
+/* ================= SETTINGS ================= */
+export function SettingsPage() {
+  const db = useDb();
+  const { saveSettings, addUser, importBackup, resetDemo, toast, currentUser } = useApp();
+  const [s, setS] = useState({ ...db.settings });
+  const [u, setU] = useState({ name: "", username: "", password: "", role: "cashier" as Role });
+  const [resetOpen, setResetOpen] = useState(false);
+  const restoreRef = useRef<HTMLInputElement>(null);
+  const isOwner = currentUser()?.role === "owner";
+
+  const doBackup = () => {
+    downloadText(`shopkhata-backup-${todayISO()}.json`, JSON.stringify(db, null, 1), "application/json");
+    useApp.getState().log("EXPORT", "backup", todayISO(), "Manual backup downloaded as JSON");
+    toast("Backup downloaded — keep it somewhere safe", "ok");
+  };
+
+  return (
+    <div>
+      <PageHead title="Settings" sub="Shop profile, users, backups and danger zone" />
+      <div className="grid lg:grid-cols-2 gap-4">
+        <Card>
+          <CardHead title="Shop profile" sub="Shown on bills, receipts and WhatsApp messages" />
+          <div className="px-4 pb-4 grid sm:grid-cols-2 gap-3.5">
+            <Field label="Shop name" className="sm:col-span-2"><input className="inp" value={s.shopName} onChange={(e) => setS({ ...s, shopName: e.target.value })} /></Field>
+            <Field label="Owner name"><input className="inp" value={s.ownerName} onChange={(e) => setS({ ...s, ownerName: e.target.value })} /></Field>
+            <Field label="Mobile"><input className="inp" value={s.mobile} onChange={(e) => setS({ ...s, mobile: e.target.value })} /></Field>
+            <Field label="Address" className="sm:col-span-2"><input className="inp" value={s.address} onChange={(e) => setS({ ...s, address: e.target.value })} /></Field>
+            <Field label="Opening cash (₹)" hint="Used when no previous day's closing exists"><input type="number" className="inp" value={s.openingCash} onChange={(e) => setS({ ...s, openingCash: +e.target.value || 0 })} /></Field>
+            <Field label="Milk procurement cost (₹/L)" hint="Used only for Profit/Loss — never for customer billing"><input type="number" className="inp" value={s.milkCostPerL} onChange={(e) => setS({ ...s, milkCostPerL: +e.target.value || 0 })} /></Field>
+            <div className="sm:col-span-2 flex justify-end"><Btn onClick={() => saveSettings(s)}><Save size={14} /> Save settings</Btn></div>
+          </div>
+        </Card>
+
+        <div className="space-y-4">
+          <Card>
+            <CardHead title="Backups" sub="Data is saved on this device automatically after every change" />
+            <div className="px-4 pb-4 flex flex-wrap gap-2">
+              <Btn onClick={doBackup}><Database size={14} /> Backup now</Btn>
+              <input ref={restoreRef} type="file" accept=".json" className="hidden" onChange={(e) => {
+                const file = e.target.files?.[0]; if (!file) return;
+                file.text().then((txt) => { const err = importBackup(txt); if (err) toast(err, "bad"); });
+                e.target.value = "";
+              }} />
+              <Btn variant="outline" onClick={() => restoreRef.current?.click()}><Upload size={14} /> Restore backup</Btn>
+              <Btn variant="danger" onClick={() => setResetOpen(true)}><RotateCcw size={14} /> Reset demo data</Btn>
+            </div>
+            <p className="px-4 pb-4 -mt-2 text-[11.5px] text-mute leading-relaxed">In production this store syncs to Supabase Postgres with scheduled server-side backups — see <span className="num">supabase/migrations/001_init.sql</span> in the codebase for the full schema, RLS policies and functions.</p>
+          </Card>
+
+          {isOwner && (
+            <Card>
+              <CardHead title="User accounts" sub="Only the owner can create staff logins" right={<Badge tone="pine"><ShieldCheck size={11} /> owner only</Badge>} />
+              <div className="px-4 pb-2 space-y-1">
+                {db.users.filter((x) => x.role !== "customer").map((x) => (
+                  <div key={x.id} className="flex items-center gap-2.5 py-1.5">
+                    <Avatar name={x.name} size={28} />
+                    <span className="text-[13px] font-semibold flex-1 truncate">{x.name}</span>
+                    <span className="num text-[11.5px] text-mute">{x.username}</span>
+                    <Badge tone={x.role === "owner" ? "cream" : x.role === "manager" ? "pine" : "neutral"}>{x.role}</Badge>
+                  </div>
+                ))}
+              </div>
+              <div className="px-4 pb-4 pt-2 border-t border-line dark:border-dline">
+                <div className="grid grid-cols-2 gap-2.5 mt-3">
+                  <input className="inp" placeholder="Full name" value={u.name} onChange={(e) => setU({ ...u, name: e.target.value })} />
+                  <input className="inp" placeholder="Username" value={u.username} onChange={(e) => setU({ ...u, username: e.target.value })} />
+                  <input className="inp" placeholder="Password (min 6)" value={u.password} onChange={(e) => setU({ ...u, password: e.target.value })} />
+                  <select className="inp" value={u.role} onChange={(e) => setU({ ...u, role: e.target.value as Role })}>
+                    <option value="manager">Manager</option><option value="cashier">Cashier</option><option value="milkstaff">Milk / Data entry</option>
+                  </select>
+                </div>
+                <div className="flex justify-end mt-3">
+                  <Btn size="sm" onClick={() => { const err = addUser(u); if (err) toast(err, "bad"); else setU({ name: "", username: "", password: "", role: "cashier" }); }}><UserPlus size={13} /> Create account</Btn>
+                </div>
+              </div>
+            </Card>
+          )}
+        </div>
+      </div>
+      <Confirm open={resetOpen} onClose={() => setResetOpen(false)} danger yesLabel="Yes, reset everything"
+        title="Reset to fresh demo data?"
+        sub="All current records (customers, milk, payments, bills…) will be replaced by the original demo dataset. Download a backup first if needed."
+        onYes={resetDemo} />
+    </div>
+  );
+}
