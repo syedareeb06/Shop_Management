@@ -4,3 +4,10 @@ import "./index.css";
 import App from "./App.tsx";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(<App />);
+
+// PWA: enable Add-to-Home-Screen installability
+if ("serviceWorker" in navigator && (import.meta as any).env?.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
