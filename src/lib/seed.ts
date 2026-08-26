@@ -218,10 +218,7 @@ export function buildSeed(): DB {
       { id: "sm3", productId: "p6", date: dm(m1, 22), type: "adjust", qty: -0.5, note: "Spillage written off" },
     ],
     milkRates, milkEntries, purchases, otherCharges, payments,
-    bills: customers.map((c) => {
-      const b = buildBill(db, c.id, m1);
-      return { ...b, generatedAt: dm(m0, 2) };
-    }),
+    bills: [],
     workers, advances, salaryPayments, suppliers, supplierPurchases, supplierPayments, expenses,
     closings: [],
     audit,
@@ -230,6 +227,12 @@ export function buildSeed(): DB {
       address: "Shop 4, Ganesh Peth Main Road, Pune 411002", openingCash: 5000, milkCostPerL: 48, currency: "₹",
     },
   };
+
+  /* Generate bills after db is fully constructed */
+  db.bills = customers.map((c) => {
+    const b = buildBill(db, c.id, m1);
+    return { ...b, generatedAt: dm(m0, 2) };
+  });
 
   /* daily closings for the last 3 days (except today) */
   for (const back of [3, 2, 1]) {
