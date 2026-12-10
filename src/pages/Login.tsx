@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { Btn, Field, Badge } from "../components/ui";
+import FluxLines from "../components/FluxLines";
 import { inr } from "../lib/format";
 import { salesOn, customerBalance, todayISO, monthNow, monthLabel } from "../lib/calc";
 
@@ -43,12 +44,21 @@ export default function Login() {
   return (
     <div className="min-h-screen ambient flex">
       {/* brand panel */}
-      <div className="hidden lg:flex flex-col w-[46%] xl:w-[44%] bg-pine-900 dark:bg-pine-950 text-white relative overflow-hidden p-10 xl:p-14 border-r border-white/10">
-        <div className="absolute inset-0 ledger-lines opacity-35" />
-        <div className="absolute -top-28 -right-28 w-[420px] h-[420px] rounded-full bg-pine-600/25 blur-3xl" />
-        <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-cream-500/12 blur-3xl" />
-
-        <div className="relative flex flex-col h-full">
+      <div className="hidden lg:flex flex-col w-[46%] xl:w-[44%] bg-pine-950 text-white relative overflow-hidden p-10 xl:p-14 border-r border-white/10">
+        <div className="absolute inset-0">
+          <FluxLines
+            colors={["#051d15", "#1f7350", "#e0a93e"]}
+            speed={0.55}
+            scale={2.3}
+            turbulence={1.35}
+            fluidity={1.6}
+            cursorStrength={1.25}
+            cursorRadius={0.4}
+            opacity={0.95}
+          />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-b from-pine-950/35 via-transparent to-pine-950/65 pointer-events-none" />
+        <div className="relative z-10 flex flex-col h-full">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="w-11 h-11 rounded-xl bg-cream-500 text-pine-950 flex items-center justify-center shadow-lg shadow-pine-950/50"><Milk size={22} /></span>
@@ -108,17 +118,26 @@ export default function Login() {
       </div>
 
       {/* form panel */}
-      <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 relative">
+      <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 relative overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none">
+          <FluxLines
+            lightMode={theme === "light"}
+            colors={theme === "dark" ? ["#0b110e", "#1f7350", "#e0a93e"] : ["#f4f6f4", "#1f7350", "#c4882a"]}
+            speed={0.38}
+            scale={2.6}
+            opacity={theme === "dark" ? 0.35 : 0.25}
+          />
+        </div>
         <button
           onClick={toggleTheme}
           aria-label="Toggle theme"
-          className="absolute top-5 right-5 p-2.5 rounded-[10px] border border-line dark:border-dline bg-card dark:bg-dcard hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors"
+          className="absolute top-5 right-5 z-10 p-2.5 rounded-[10px] border border-line dark:border-dline bg-card dark:bg-dcard hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors"
           title="Toggle dark mode"
         >
           {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
         </button>
 
-        <div className="w-full max-w-[420px] anim-rise">
+        <div className="w-full max-w-[420px] anim-rise relative z-10">
           <div className="lg:hidden flex items-center gap-3 mb-7">
             <span className="w-10 h-10 rounded-xl bg-pine-800 text-cream-400 flex items-center justify-center shadow-sm"><Milk size={20} /></span>
             <div>

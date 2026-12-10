@@ -3,6 +3,7 @@ import { Home, Milk as MilkIcon, ShoppingCart, Wallet, Receipt, History, UserRou
 import { useApp, useDb } from "../lib/store";
 import { Card, Badge, StatusBadge, MonthNav, Avatar, TableWrap, EmptyState, Toasts, cx } from "../components/ui";
 import { BillModal } from "../components/docmodals";
+import FluxLines from "../components/FluxLines";
 import { inr, qty, fmtDateFull, waLink, reminderMessage, METHOD_LABEL } from "../lib/format";
 import { customerBalance, monthSummary, monthNow, monthLabel, todayISO, billLive, shiftDate } from "../lib/calc";
 import type { Bill } from "../lib/types";
@@ -63,8 +64,16 @@ export default function CustomerPortal() {
     home: (
       <div className="space-y-4">
         <div className="card overflow-hidden anim-rise">
-          <div className="bg-pine-800 dark:bg-pine-950 text-white p-6 relative overflow-hidden">
-            <div className="absolute -right-10 -top-16 w-52 h-52 rounded-full bg-cream-500/15 blur-2xl" />
+          <div className="bg-pine-900 dark:bg-pine-950 text-white p-6 relative overflow-hidden">
+            <div className="absolute inset-0">
+              <FluxLines
+                colors={["#082b1f", "#1f7350", "#e0a93e"]}
+                speed={0.5}
+                scale={2.4}
+                opacity={0.85}
+              />
+            </div>
+            <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] uppercase tracking-[.14em] text-pine-300 font-bold">Account Balance</p>
               <span className={cx("px-2.5 py-0.5 rounded-full text-[11px] font-semibold", data.balance > 0 ? "bg-cream-500/20 text-cream-300 border border-cream-400/25" : "bg-emerald-500/20 text-emerald-300 border border-emerald-400/25")}>
@@ -88,6 +97,7 @@ export default function CustomerPortal() {
                   <Receipt size={14} /> Latest bill ({monthLabel(data.bills[0].month)})
                 </button>
               )}
+            </div>
             </div>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-line dark:divide-dline">
@@ -239,7 +249,16 @@ export default function CustomerPortal() {
   } as Record<string, React.ReactNode>;
 
   return (
-    <div className="min-h-screen ambient flex flex-col">
+    <div className="min-h-screen ambient flex flex-col relative">
+      <div className="fixed inset-0 z-0 pointer-events-none">
+        <FluxLines
+          lightMode={theme === "light"}
+          colors={theme === "dark" ? ["#0b110e", "#1f7350", "#e0a93e"] : ["#f4f6f4", "#1f7350", "#c4882a"]}
+          speed={0.35}
+          scale={2.8}
+          opacity={theme === "dark" ? 0.25 : 0.18}
+        />
+      </div>
       {/* top bar */}
       <header className="sticky top-0 z-30 bg-paper/85 dark:bg-dpaper/85 backdrop-blur-md border-b border-line dark:border-dline">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center gap-3">
@@ -270,7 +289,7 @@ export default function CustomerPortal() {
         </div>
       </nav>
 
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 py-6 pb-24 sm:pb-10">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 py-6 pb-24 sm:pb-10 relative z-10">
         {tabs[tab]}
       </main>
 

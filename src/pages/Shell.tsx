@@ -7,6 +7,7 @@ import {
 import { useApp, useDb } from "../lib/store";
 import { can, notices, customerBalance, lowStock, dayCash, todayISO, type Notice } from "../lib/calc";
 import { cx, Badge, Avatar, Toasts, Btn } from "../components/ui";
+import FluxLines from "../components/FluxLines";
 import { inr } from "../lib/format";
 import type { Perm } from "../lib/types";
 
@@ -249,7 +250,17 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }, [route, params.tab]);
 
   return (
-    <div className="min-h-screen ambient flex">
+    <div className="min-h-screen ambient flex relative">
+      <div className="fixed inset-0 z-0 pointer-events-none">
+        <FluxLines
+          lightMode={theme === "light"}
+          colors={theme === "dark" ? ["#0b110e", "#1f7350", "#e0a93e"] : ["#f4f6f4", "#1f7350", "#c4882a"]}
+          speed={0.35}
+          scale={2.8}
+          cursorStrength={0.85}
+          opacity={theme === "dark" ? 0.28 : 0.2}
+        />
+      </div>
       {/* sidebar */}
       <aside className={cx(
         "fixed lg:sticky top-0 z-40 h-screen w-[252px] shrink-0 bg-pine-900 dark:bg-pine-950 text-pine-100 flex flex-col border-r border-white/[0.06] transition-transform duration-300 lg:translate-x-0",
@@ -326,7 +337,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-pine-950/55 backdrop-blur-[1px] lg:hidden anim-fade" onClick={() => setSidebar(false)} />}
 
       {/* main */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col relative z-10">
         <header className="sticky top-0 z-20 h-16 flex items-center gap-3 px-4 sm:px-6 bg-paper/85 dark:bg-dpaper/85 backdrop-blur-md border-b border-line dark:border-dline">
           <button className="lg:hidden p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2" aria-label="Open menu" onClick={() => setSidebar(true)}><Menu size={18} /></button>
           <div className="lg:hidden font-display font-bold text-sm truncate">{activeLabel}</div>
