@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users } from "lucide-react";
+import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users, Loader2 } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { Btn, Field, Badge } from "../components/ui";
-import FluxLines from "../components/FluxLines";
+import GhostFibers from "../components/GhostFibers";
 import { inr } from "../lib/format";
 import { salesOn, customerBalance, todayISO, monthNow, monthLabel } from "../lib/calc";
 
@@ -36,9 +36,9 @@ export default function Login() {
     setBusy(true);
     setTimeout(() => {
       const r = login(username, password);
-      setErr(r);
+      if (r) setErr(r);
       setBusy(false);
-    }, 280);
+    }, 380);
   };
 
   return (
@@ -46,15 +46,13 @@ export default function Login() {
       {/* brand panel */}
       <div className="hidden lg:flex flex-col w-[46%] xl:w-[44%] bg-pine-950 text-white relative overflow-hidden p-10 xl:p-14 border-r border-white/10">
         <div className="absolute inset-0">
-          <FluxLines
-            colors={["#051d15", "#1f7350", "#e0a93e"]}
-            speed={0.55}
-            scale={2.3}
-            turbulence={1.35}
-            fluidity={1.6}
-            cursorStrength={1.25}
-            cursorRadius={0.4}
-            opacity={0.95}
+          <GhostFibers
+            colors={["#041a12", "#229668", "#e8c06a"]}
+            speed={0.62}
+            density={5.4}
+            twist={1.65}
+            glow={1.2}
+            opacity={0.96}
           />
         </div>
         <div className="absolute inset-0 bg-gradient-to-b from-pine-950/35 via-transparent to-pine-950/65 pointer-events-none" />
@@ -120,12 +118,14 @@ export default function Login() {
       {/* form panel */}
       <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
-          <FluxLines
+          <GhostFibers
             lightMode={theme === "light"}
-            colors={theme === "dark" ? ["#0b110e", "#1f7350", "#e0a93e"] : ["#f4f6f4", "#1f7350", "#c4882a"]}
-            speed={0.38}
-            scale={2.6}
-            opacity={theme === "dark" ? 0.35 : 0.25}
+            colors={theme === "dark" ? ["#0b110e", "#1f7350", "#e0a93e"] : ["#f4f6f4", "#12603f", "#c4882a"]}
+            speed={0.42}
+            density={4.6}
+            twist={1.25}
+            glow={0.85}
+            opacity={theme === "dark" ? 0.38 : 0.28}
           />
         </div>
         <button
@@ -179,7 +179,7 @@ export default function Login() {
                 </p>
               )}
               <Btn type="submit" className="w-full !py-2.5" disabled={busy}>
-                {busy ? "Verifying credentials…" : <>Sign in <ArrowRight size={15} /></>}
+                {busy ? <><Loader2 size={15} className="animate-spin" /> Verifying credentials…</> : <>Sign in <ArrowRight size={15} /></>}
               </Btn>
             </form>
 

@@ -1,6 +1,8 @@
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "./lib/store";
 import Login from "./pages/Login";
 import Shell from "./pages/Shell";
+import LoadingScreen from "./components/LoadingScreen";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
 import CustomerProfile from "./pages/CustomerProfile";
@@ -42,6 +44,29 @@ const ROUTE_ROLES: Record<string, Role[]> = {
 export default function App() {
   const { route, sessionUserId, currentUser, nav } = useApp();
   const user = currentUser();
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const [booting, setBooting] = useState(() => !reduced);
+  const [entering, setEntering] = useState(false);
+  const prevUserId = useRef<string | null>(sessionUserId);
+
+  useEffect(() => {
+    if (!booting) return;
+    const id = setTimeout(() => setBooting(false), 680);
+    return () => clearTimeout(id);
+  }, [booting]);
+
+  useEffect(() => {
+    if (!reduced && !prevUserId.current && sessionUserId) {
+      setEntering(true);
+      const id = setTimeout(() => setEntering(false), 450);
+      prevUserId.current = sessionUserId;
+      return () => clearTimeout(id);
+    }
+    prevUserId.current = sessionUserId;
+  }, [sessionUserId, reduced]);
+
+  if (booting) return <LoadingScreen label="Initializing Bilal Dairy ledger…" />;
+  if (entering) return <LoadingScreen label="Opening your workspace…" />;
 
   // not signed in → login (regardless of any stale route)
   if (!sessionUserId || !user) return <Login />;
