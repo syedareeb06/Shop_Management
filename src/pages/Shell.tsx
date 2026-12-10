@@ -9,6 +9,7 @@ import { can, notices, customerBalance, lowStock, dayCash, todayISO, type Notice
 import { cx, Badge, Avatar, Toasts, Btn } from "../components/ui";
 import FluxLines from "../components/FluxLines";
 import AnimatedList from "../components/reactbits/AnimatedList";
+import { CloudBadge } from "../components/CloudUI";
 import { inr } from "../lib/format";
 import type { Perm } from "../lib/types";
 
@@ -359,6 +360,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                 <Plus size={14} /> Quick payment
               </Btn>
             )}
+            <CloudBadge />
             <NotifBell />
             <button onClick={toggleTheme} aria-label="Toggle dark mode" className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors" title="Toggle dark mode">
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}

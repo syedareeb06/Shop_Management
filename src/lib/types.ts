@@ -148,6 +148,28 @@ export interface Supplier { id: string; code: string; name: string; mobile: stri
 export interface SupplierPurchase { id: string; supplierId: string; date: string; description: string; amount: number; by: string; }
 export interface SupplierPayment { id: string; supplierId: string; date: string; amount: number; method: PayMethod; ref: string; by: string; }
 
+/** Milk bought from a supplier / farmer, with quality readings and payment */
+export interface MilkReceipt {
+  id: string;
+  date: string;
+  shift: "morning" | "evening";
+  supplierId: string;
+  qty: number;        // litres received
+  fat: number;        // fat %
+  snf: number;        // SNF %
+  water: number;      // added water %
+  lrf: number;        // lactometer reading (LR / CLR)
+  rate: number;       // ₹ per litre
+  amount: number;     // value of milk received
+  paid: number;       // money paid to the supplier for this lot
+  method: PayMethod;
+  note: string;
+  by: string;
+}
+
+/** Counter / walk-in sales typed in by hand for a day (cash + online) */
+export interface DailySale { id: string; date: string; cash: number; online: number; note: string; by: string; }
+
 export interface Expense { id: string; date: string; category: string; description: string; amount: number; method: PayMethod; note: string; by: string; }
 
 export interface CashClosing {
@@ -196,6 +218,8 @@ export interface DB {
   supplierPurchases: SupplierPurchase[];
   supplierPayments: SupplierPayment[];
   expenses: Expense[];
+  milkReceipts: MilkReceipt[];
+  dailySales: DailySale[];
   closings: CashClosing[];
   audit: AuditLog[];
   settings: Settings;
@@ -246,5 +270,7 @@ export interface DayCash {
   bankIn: number;
   cashOut: number;
   expected: number;
+  manualCash: number;      // counter sales typed in for the day (included in cashIn)
+  manualOnline: number;    // online sales typed in for the day (included in upiIn)
   closing?: CashClosing;
 }

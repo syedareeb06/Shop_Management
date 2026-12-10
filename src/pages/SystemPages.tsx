@@ -1,13 +1,126 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MessageCircle, Copy, Download, Upload, FileUp, FileDown, Database, RotateCcw, UserPlus, ShieldCheck, Save } from "lucide-react";
+import { Send, MessageCircle, Copy, Download, Upload, FileUp, FileDown, Database, RotateCcw, UserPlus, ShieldCheck, Save } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
 import { Btn, Card, CardHead, Badge, Field, TableWrap, SearchBox, Avatar, Pagination, Confirm, StatusBadge, MonthNav } from "../components/ui";
 import { inr, fmtDateFull, waLink, billMessage, reminderMessage, downloadText, todayISO as fToday } from "../lib/format";
-import { customerBalance, monthNow, addMonths, monthLabel, todayISO } from "../lib/calc";
+import { customerBalance, monthNow, addMonths, monthLabel, todayISO, monthSummary } from "../lib/calc";
 import { exportXLSX, importXLSX, validateCustomers, validateProducts, validateMilk } from "../lib/excel";
 import { buildSeed } from "../lib/seed";
-import type { Role } from "../lib/types";
+import type { Role, Bill } from "../lib/types";
+import { CloudCard } from "../components/CloudUI";
+
+/* ================= WHATSAPP — bulk monthly payment messages ================= */
+const validMobile = (m: string) => m.replace(/\D/g, "").length >= 10;
+
+function BulkMonthly() {
+  const db = useDb();
+  const [month, setMonth] = useState(addMonths(monthNow(), -1));
+  const [kind, setKind] = useState<"bill" | "reminder">("bill");
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(db.customers.filter((c) => c.active && validMobile(c.mobile) && customerBalance(db, c.id) > 0).map((c) => c.id)));
+  const [queue, setQueue] = useState<string[] | null>(null);
+  const [pos, setPos] = useState(0);
+  const [sent, setSent] = useState<Set<string>>(new Set());
+
+  const rows = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return db.customers
+      .filter((c) => c.active && (!s || c.name.toLowerCase().includes(s) || c.code.toLowerCase().includes(s) || c.mobile.includes(s)))
+      .map((c) => ({ c, sm: monthSummary(db, c.id, month), bal: customerBalance(db, c.id), ok: validMobile(c.mobile) }))
+      .sort((a, b) => b.bal - a.bal || a.c.name.localeCompare(b.c.name));
+  }, [db, month, q]);
+
+  const messageFor = (id: string) => {
+    const r = rows.find((x) => x.c.id === id) ?? { c: db.customers.find((x) => x.id === id)!, sm: monthSummary(db, id, month), bal: customerBalance(db, id) };
+    // the pending amount in the message is what the customer owes right now (payments made after month end are respected)
+    return kind === "bill"
+      ? billMessage(db.settings, r.c, { ...r.sm, pending: r.bal } as unknown as Bill)
+      : reminderMessage(db.settings, r.c, r.bal, month);
+  };
+
+  const toggle = (id: string) => setPicked((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const sendable = rows.filter((r) => r.ok);
+  const allPicked = sendable.length > 0 && sendable.every((r) => picked.has(r.c.id));
+  const selectedCount = rows.filter((r) => picked.has(r.c.id) && r.ok).length;
+
+  const start = () => {
+    const ids = rows.filter((r) => picked.has(r.c.id) && r.ok).map((r) => r.c.id);
+    if (!ids.length) { useApp.getState().toast("Tick at least one customer", "bad"); return; }
+    setQueue(ids); setPos(0); setSent(new Set());
+  };
+  const current = queue && pos < queue.length ? db.customers.find((c) => c.id === queue[pos]) : null;
+  const openCurrent = () => {
+    if (!current) return;
+    window.open(waLink(current.mobile, messageFor(current.id)), "_blank");
+    setSent((cur) => new Set(cur).add(current.id));
+    setPos((p) => p + 1);
+  };
+
+  return (
+    <Card className="mb-4">
+      <CardHead
+        title="Monthly payment messages — send to many"
+        sub="Tick the customers, then send one by one. Each person gets their own amounts."
+        right={
+          <div className="flex flex-wrap items-center gap-2">
+            <MonthNav month={month} onChange={setMonth} />
+            <div className="flex gap-1.5">
+              {(["bill", "reminder"] as const).map((k) => (
+                <button key={k} onClick={() => setKind(k)} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${kind === k ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline"}`}>{k === "bill" ? "Full bill" : "Short reminder"}</button>
+              ))}
+            </div>
+          </div>
+        }
+      />
+      <div className="px-4 pb-2 flex flex-wrap items-center gap-2">
+        <SearchBox value={q} onChange={setQ} placeholder="Filter customers…" className="w-[180px]" />
+        <Btn size="sm" variant="outline" onClick={() => setPicked(allPicked ? new Set() : new Set(sendable.map((r) => r.c.id)))}>{allPicked ? "Clear all" : "Select all"}</Btn>
+        <Btn size="sm" variant="outline" onClick={() => setPicked(new Set(sendable.filter((r) => r.bal > 0).map((r) => r.c.id)))}>Only pending</Btn>
+        <span className="ml-auto text-xs text-mute dark:text-dmute">{selectedCount} selected</span>
+        <Btn onClick={start} disabled={selectedCount === 0}><Send size={14} /> Send to {selectedCount} selected</Btn>
+      </div>
+
+      {queue && (
+        <div className="mx-4 mb-3 rounded-[12px] border border-ok-500/40 bg-ok-100 dark:bg-ok-500/10 p-3.5">
+          {current ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-semibold">Message {pos + 1} of {queue.length} — {current.name}</p>
+                <p className="text-[11.5px] text-mute dark:text-dmute">WhatsApp opens with the message ready; press Send there, come back and tap Next. (Browsers allow only one chat to open per tap.)</p>
+              </div>
+              <Btn onClick={openCurrent}><MessageCircle size={14} /> Open WhatsApp for {current.name.split(" ")[0]}</Btn>
+              <Btn variant="outline" onClick={() => setPos((p) => p + 1)}>Skip</Btn>
+              <Btn variant="ghost" onClick={() => setQueue(null)}>Stop</Btn>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[13px] font-semibold">Done — {sent.size} chat{sent.size === 1 ? "" : "s"} opened{queue.length - sent.size ? `, ${queue.length - sent.size} skipped` : ""}.</p>
+              <Btn variant="outline" onClick={() => setQueue(null)}>Close</Btn>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="px-3 pb-3 max-h-[380px] overflow-y-auto">
+        {rows.map(({ c, sm, bal, ok }) => (
+          <label key={c.id} className={`flex items-center gap-3 px-3 py-2 rounded-lg text-left ${ok ? "cursor-pointer hover:bg-pine-50 dark:hover:bg-dcard2" : "opacity-55"}`}>
+            <input type="checkbox" disabled={!ok} checked={picked.has(c.id) && ok} onChange={() => toggle(c.id)} />
+            <Avatar name={c.name} size={30} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-semibold truncate">{c.name}</span>
+              <span className="block text-[11px] text-mute dark:text-dmute num">{ok ? c.mobile : "no valid mobile number"}</span>
+            </span>
+            <span className="hidden sm:block text-right text-[11px] text-mute dark:text-dmute num">{monthLabel(month)} bill<br /><b className="text-ink dark:text-dink text-[12.5px]">{inr(sm.total)}</b></span>
+            <span className="w-[84px] text-right">{bal > 0 ? <span className="num font-bold text-[12.5px] text-bad-600 dark:text-red-300">{inr(bal)}</span> : <Badge tone="ok">clear</Badge>}</span>
+            {sent.has(c.id) && <Badge tone="ok">opened</Badge>}
+          </label>
+        ))}
+        {rows.length === 0 && <p className="text-center text-mute text-sm py-6">No customers match.</p>}
+      </div>
+    </Card>
+  );
+}
 
 /* ================= WHATSAPP ================= */
 export function WhatsAppPage() {
@@ -38,6 +151,7 @@ export function WhatsAppPage() {
   return (
     <div>
       <PageHead title="WhatsApp Center" sub="Prefilled, professional messages — you always review before sending. Opens WhatsApp with the customer's number and message." />
+      <BulkMonthly />
       <div className="grid lg:grid-cols-5 gap-4">
         <Card className="lg:col-span-2">
           <CardHead title="Customers" sub={`${owing.length} with pending balances`} right={<Badge tone={owing.length ? "bad" : "ok"}>{owing.length} owing</Badge>} />
@@ -285,8 +399,9 @@ export function SettingsPage() {
         </Card>
 
         <div className="space-y-4">
+          <CloudCard />
           <Card>
-            <CardHead title="Backups" sub="Data is saved on this device automatically after every change" />
+            <CardHead title="Backups" sub="Data is also saved on this device after every change" />
             <div className="px-4 pb-4 flex flex-wrap gap-2">
               <Btn onClick={doBackup}><Database size={14} /> Backup now</Btn>
               <input ref={restoreRef} type="file" accept=".json" className="hidden" onChange={(e) => {
@@ -297,7 +412,7 @@ export function SettingsPage() {
               <Btn variant="outline" onClick={() => restoreRef.current?.click()}><Upload size={14} /> Restore backup</Btn>
               <Btn variant="danger" onClick={() => setResetOpen(true)}><RotateCcw size={14} /> Reset demo data</Btn>
             </div>
-            <p className="px-4 pb-4 -mt-2 text-[11.5px] text-mute leading-relaxed">In production this store syncs to Supabase Postgres with scheduled server-side backups — see <span className="num">supabase/migrations/001_init.sql</span> in the codebase for the full schema, RLS policies and functions.</p>
+            <p className="px-4 pb-4 -mt-2 text-[11.5px] text-mute leading-relaxed">Cloud sync stores a private copy of everything in your Supabase project. Keep downloading a backup file now and then as well.</p>
           </Card>
 
           {isOwner && (

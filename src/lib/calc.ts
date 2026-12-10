@@ -173,8 +173,12 @@ export function dayCash(db: DB, date: string): DayCash {
   for (const e of db.expenses) if (e.date === date && e.method === "cash") cashOut += e.amount;
   for (const a of db.advances) if (a.date === date && a.method === "cash") cashOut += a.amount;
   for (const s of db.supplierPayments) if (s.date === date && s.method === "cash") cashOut += s.amount;
+  for (const r of db.milkReceipts ?? []) if (r.date === date && r.method === "cash") cashOut += r.paid;
+  let manualCash = 0, manualOnline = 0;
+  for (const m of db.dailySales ?? []) if (m.date === date) { manualCash += m.cash; manualOnline += m.online; }
+  cashIn += manualCash; upiIn += manualOnline;
   const closing = db.closings.find((c) => c.date === date);
-  return { date, opening, cashIn: round2(cashIn), upiIn: round2(upiIn), bankIn: round2(bankIn), cashOut: round2(cashOut), expected: round2(opening + cashIn - cashOut), closing };
+  return { date, opening, cashIn: round2(cashIn), upiIn: round2(upiIn), bankIn: round2(bankIn), cashOut: round2(cashOut), expected: round2(opening + cashIn - cashOut), manualCash: round2(manualCash), manualOnline: round2(manualOnline), closing };
 }
 
 /* ---------------- sales / KPIs ---------------- */
@@ -214,7 +218,10 @@ export function supplierBalance(db: DB, supplierId: string) {
   const s = db.suppliers.find((x) => x.id === supplierId);
   const bought = db.supplierPurchases.filter((p) => p.supplierId === supplierId).reduce((a, p) => a + p.amount, 0);
   const paid = db.supplierPayments.filter((p) => p.supplierId === supplierId).reduce((a, p) => a + p.amount, 0);
-  return round2((s?.openingBalance ?? 0) + bought - paid);
+  const rec = (db.milkReceipts ?? []).filter((r) => r.supplierId === supplierId);
+  const milkBought = rec.reduce((a, r) => a + r.amount, 0);
+  const milkPaid = rec.reduce((a, r) => a + r.paid, 0);
+  return round2((s?.openingBalance ?? 0) + bought + milkBought - paid - milkPaid);
 }
 export function topProducts(db: DB, month: string, n = 6) {
   const map = new Map<string, { name: string; qty: number; unit: string; revenue: number }>();
@@ -293,6 +300,13 @@ export const ROLE_PERMS: Record<string, Set<import("./types").Perm>> = {
   milkstaff: new Set(["customers.view","milk.edit","milk.view","products.view"]),
   customer: new Set([]),
 };
+/** Owner & manager can edit milk for any date; milk staff only today and the previous 2 days. */
+export function canEditMilkDate(role: string | undefined, date: string): boolean {
+  if (!can(role, "milk.edit")) return false;
+  if (role === "owner" || role === "manager") return true;
+  const t = todayISO();
+  return date <= t && date >= shiftDate(t, -2);
+}
 export const can = (role: string | undefined, perm: import("./types").Perm) =>
   !!role && (ROLE_PERMS[role]?.has(perm) ?? false);
 

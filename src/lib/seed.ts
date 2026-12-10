@@ -220,6 +220,8 @@ export function buildSeed(): DB {
     milkRates, milkEntries, purchases, otherCharges, payments,
     bills: [],
     workers, advances, salaryPayments, suppliers, supplierPurchases, supplierPayments, expenses,
+    milkReceipts: [],
+    dailySales: [],
     closings: [],
     audit,
     settings: {
@@ -241,5 +243,14 @@ export function buildSeed(): DB {
       note: back === 2 ? "₹50 short — counted twice" : "Tallied", closedBy: "Bilal Ahmed",
     });
   }
+  return db;
+}
+
+export const OLD_DEFAULT_SHOP_NAME = "Gupta Dairy & General Store";
+
+/** Make any saved / restored / downloaded database safe to use: fill collections added in newer versions and apply the Bilal Dairy rename. */
+export function normalizeDb(d: Partial<DB>): DB {
+  const db = { ...buildSeed(), ...d } as DB;
+  if (db.settings?.shopName === OLD_DEFAULT_SHOP_NAME) db.settings = { ...db.settings, shopName: "Bilal Dairy & General Store" };
   return db;
 }

@@ -177,6 +177,31 @@ Open the app and sign in with one of the demo accounts (seeded with two months o
 
 ---
 
+## Dairy features (Bilal Dairy)
+
+- **Milk sheet with money in every cell** — each day's cell shows litres and the rupee amount below it (toggle "₹ in cells"). Excel export has a litres sheet and an amounts sheet.
+- **Special rates** — click the rate chip next to a customer's name in the milk sheet to give that customer an exception rate from any date; optionally re-price milk already entered (logged in the audit trail).
+- **Edit earlier days** — the new *Daily Entry* tab lets you add or correct Today, Yesterday or 2 days ago (with "Plan" and "A" quick buttons). Owner and manager can change any past date; milk staff only today and the previous 2 days.
+- **Supplier Milk** — daily milk received per supplier (morning/evening): litres, fat %, SNF %, water %, LR, rate, amount and money paid. It feeds the supplier's balance, and cash paid is deducted in the Cash Book.
+- **Daily sales** — type cash and online counter sales for each day in the Cash Book. Cash sales count toward the cash expected in the box; online sales appear under digital payments.
+- **Cash left in the box** — "Close day" records the cash you counted tonight; the next day opens with that amount.
+- **Bulk WhatsApp** — WhatsApp page → *Monthly payment messages*: tick customers, choose full bill or short reminder, then send one by one (browsers allow one WhatsApp chat per tap).
+- The shop name is now **Bilal Dairy**; existing saved data is renamed automatically unless you had already changed it in Settings.
+
+## Cloud storage with Supabase (setup in 5 minutes)
+
+The app is local-first and works with no setup. To also store everything in Supabase and share it between your devices:
+
+1. Create a project at supabase.com.
+2. **SQL Editor** -> paste and run `supabase/migrations/002_cloud_sync.sql` (creates one private table with Row Level Security).
+3. **Authentication -> Users -> Add user** -> create the shop's cloud login (email + password). Tip: turn off public sign-ups under Authentication settings.
+4. Copy `.env.example` to `.env` and fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Project Settings -> API, the *anon* key only). On Vercel/Netlify add the same two variables and redeploy.
+5. Run the app. It asks for the cloud login once per device, then saves every change automatically. Settings -> *Cloud storage* shows the status.
+
+How it behaves: edits save locally first, then upload ~1.5 s later; other devices pick changes up within ~20 s; offline edits upload when you reconnect; if two devices edited different things you are asked which copy to keep (the replaced data is stashed once in the browser).
+
+Limits to know: the whole database is stored as one JSON snapshot, so every device that signs in with the cloud account can see all shop data (staff roles are enforced inside the app, not by the database), and customers cannot use the portal from their own phones in this mode. For per-customer, database-enforced access use the normalised schema in `001_init.sql` (a bigger migration).
+
 ## Project structure
 
 ```

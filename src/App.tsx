@@ -21,6 +21,8 @@ import { WhatsAppPage, ExcelPage, AuditPage, SettingsPage } from "./pages/System
 import { EmptyState, Btn } from "./components/ui";
 import { ShieldCheck } from "lucide-react";
 import type { Role } from "./lib/types";
+import { useCloud } from "./lib/cloud";
+import { CloudGate, ConflictPanel } from "./components/CloudUI";
 
 /** Route → minimum roles allowed. Customer role is handled separately (portal). */
 const ROUTE_ROLES: Record<string, Role[]> = {
@@ -49,6 +51,8 @@ export default function App() {
   const [booting, setBooting] = useState(() => !reduced);
   const [entering, setEntering] = useState(false);
   const prevUserId = useRef<string | null>(sessionUserId);
+  const cloudPhase = useCloud((c) => c.phase);
+  const cloudSync = useCloud((c) => c.sync);
 
   useEffect(() => {
     if (!booting) return;
@@ -67,6 +71,12 @@ export default function App() {
   }, [sessionUserId, reduced]);
 
   if (booting) return <><SwarmCursor /><LoadingScreen label="Initializing Bilal Dairy ledger…" /></>;
+
+  // cloud configured but this device isn't connected yet → connect first
+  if (cloudPhase === "starting" || cloudPhase === "connecting") return <><SwarmCursor /><CloudGate connecting /></>;
+  if (cloudPhase === "signed-out") return <><SwarmCursor /><CloudGate connecting={false} /></>;
+  if (cloudPhase === "ready" && cloudSync === "conflict") return <><SwarmCursor /><ConflictPanel /></>;
+
   if (entering) return <><SwarmCursor /><LoadingScreen label="Opening your workspace…" /></>;
 
   // not signed in → login (regardless of any stale route)

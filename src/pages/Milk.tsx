@@ -1,14 +1,17 @@
 import { useMemo, useRef, useState } from "react";
-import { Plus, Wand2, Download, Trash2, Pencil, Milk as MilkIcon, IndianRupee, FileBarChart2 } from "lucide-react";
+import { Plus, Wand2, Download, Trash2, Pencil, Milk as MilkIcon, IndianRupee, FileBarChart2, CalendarDays, Truck, Tag } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
 import { Btn, Card, CardHead, Badge, Tabs, MonthNav, SearchBox, Modal, Field, Confirm, Avatar } from "../components/ui";
 import { inr, qty, fmtDateFull } from "../lib/format";
-import { daysInMonth, monthNow, todayISO, pad, milkForMonth, rateForDate, monthLabel } from "../lib/calc";
+import { daysInMonth, monthNow, todayISO, pad, milkForMonth, rateForDate, monthLabel, canEditMilkDate, shiftDate } from "../lib/calc";
+import { MilkReceiptsTab } from "./MilkReceipts";
 import { exportXLSX } from "../lib/excel";
 import type { MilkRate } from "../lib/types";
 
-function DayCell({ customerId, date, entry, editable }: { customerId: string; date: string; entry?: { qty: number; absent: boolean }; editable: boolean }) {
+const money = (n: number) => `₹${Number.isInteger(n) ? n : n.toFixed(1)}`;
+
+function DayCell({ customerId, date, entry, editable, showMoney, wide }: { customerId: string; date: string; entry?: { qty: number; absent: boolean; amount: number }; editable: boolean; showMoney?: boolean; wide?: boolean }) {
   const setMilkEntry = useApp((s) => s.setMilkEntry);
   const [val, setVal] = useState<string | null>(null);
   const ref = useRef<HTMLInputElement>(null);
@@ -19,13 +22,16 @@ function DayCell({ customerId, date, entry, editable }: { customerId: string; da
     setMilkEntry(customerId, date, val);
     setVal(null);
   };
-  if (!editable) {
-    return <div className={`mcell flex items-center justify-center pointer-events-none ${entry?.absent ? "mcell-absent" : ""} ${entry && !entry.absent && entry.qty === 0 ? "mcell-zero" : ""}`}>{display}</div>;
-  }
-  return (
+  const cls = `mcell ${entry?.absent ? "mcell-absent" : ""} ${entry && !entry.absent && entry.qty === 0 ? "mcell-zero" : ""}`;
+  const style = showMoney || wide ? { width: wide ? 64 : 44, minWidth: wide ? 64 : 44 } : undefined;
+  const label = showMoney && entry && !entry.absent && entry.amount > 0 ? money(entry.amount) : "";
+  const body = !editable ? (
+    <div className={`${cls} flex items-center justify-center pointer-events-none`} style={style}>{display}</div>
+  ) : (
     <input
       ref={ref}
-      className={`mcell ${entry?.absent ? "mcell-absent" : ""} ${entry && !entry.absent && entry.qty === 0 ? "mcell-zero" : ""}`}
+      className={cls}
+      style={style}
       value={display}
       placeholder="·"
       onChange={(e) => setVal(e.target.value)}
@@ -46,14 +52,73 @@ function DayCell({ customerId, date, entry, editable }: { customerId: string; da
       inputMode="decimal"
     />
   );
+  if (!showMoney) return body;
+  return (
+    <div className="flex flex-col items-center gap-[2px]">
+      {body}
+      <span className="num text-[9.5px] leading-none h-[10px] font-semibold text-pine-700 dark:text-pine-300">{label}</span>
+    </div>
+  );
+}
+
+/** quick dialog to give one customer a special (exception) rate */
+function SpecialRateModal({ customerId, onClose }: { customerId: string; onClose: () => void }) {
+  const db = useDb();
+  const { saveRate, deleteRate, repriceMilk, toast } = useApp();
+  const c = db.customers.find((x) => x.id === customerId);
+  const t = todayISO();
+  const current = rateForDate(db.milkRates, t, customerId) ?? 0;
+  const shopRate = rateForDate(db.milkRates, t) ?? 0;
+  const own = db.milkRates.filter((r) => r.customerId === customerId);
+  const [rate, setRate] = useState(current);
+  const [from, setFrom] = useState(`${monthNow()}-01`);
+  const [reprice, setReprice] = useState(true);
+  if (!c) return null;
+  const save = () => {
+    if (!(rate > 0)) { toast("Enter a valid rate", "bad"); return; }
+    saveRate({ startDate: from, rate, customerId });
+    const n = reprice ? repriceMilk(customerId, from) : 0;
+    toast(`${c.name}: ₹${rate}/L from ${fmtDateFull(from)}${reprice ? ` — ${n} saved entries re-priced` : ""}`, "ok");
+    onClose();
+  };
+  const remove = () => {
+    const earliest = own.map((r) => r.startDate).sort()[0];
+    own.forEach((r) => deleteRate(r.id));
+    const n = reprice && earliest ? repriceMilk(customerId, earliest) : 0;
+    toast(`${c.name} is back on the shop rate (₹${shopRate}/L)${reprice ? ` — ${n} entries re-priced` : ""}`, "ok");
+    onClose();
+  };
+  return (
+    <Modal open onClose={onClose} title={`Special rate — ${c.name}`} sub={`Shop rate today ₹${shopRate}/L · this customer pays ₹${current}/L`}>
+      <div className="grid grid-cols-2 gap-3.5">
+        <Field label="New rate per litre (₹)"><input type="number" className="inp" value={rate} onChange={(e) => setRate(+e.target.value || 0)} autoFocus /></Field>
+        <Field label="Applies from"><input type="date" className="inp" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></Field>
+      </div>
+      <label className="flex items-start gap-2.5 mt-4 text-[13px] cursor-pointer">
+        <input type="checkbox" className="mt-0.5" checked={reprice} onChange={(e) => setReprice(e.target.checked)} />
+        <span>Also update the milk already entered from that date (amounts are recalculated; the change is logged). Bills already generated for those months must be generated again.</span>
+      </label>
+      <div className="flex flex-wrap justify-between gap-2 mt-5">
+        {own.length > 0 ? <Btn variant="outline" onClick={remove}>Remove special rate</Btn> : <span />}
+        <div className="flex gap-2">
+          <Btn variant="outline" onClick={onClose}>Cancel</Btn>
+          <Btn onClick={save}>Save rate</Btn>
+        </div>
+      </div>
+    </Modal>
+  );
 }
 
 function MilkSheet() {
   const db = useDb();
-  const { canDo, applyMilkPlan, toast } = useApp();
+  const { canDo, applyMilkPlan, toast, currentUser } = useApp();
+  const role = currentUser()?.role;
   const [month, setMonth] = useState(monthNow());
   const [q, setQ] = useState("");
+  const [showMoney, setShowMoney] = useState(true);
+  const [rateFor, setRateFor] = useState<string | null>(null);
   const editable = canDo("milk.edit");
+  const canRate = canDo("rates.manage");
   const t = todayISO();
 
   const days = daysInMonth(month);
@@ -87,11 +152,12 @@ function MilkSheet() {
     <Card>
       <CardHead
         title={`Daily milk sheet — ${monthLabel(month)}`}
-        sub={<>Type <Badge tone="cream">1</Badge> <Badge tone="cream">0.5</Badge> <Badge tone="cream">2</Badge> for litres, <Badge tone="bad">A</Badge> for absent, clear for no entry. Amounts use the rate valid on each date.</>}
+        sub={<>{showMoney ? "Each cell shows litres with its money below. " : ""}Type <Badge tone="cream">1</Badge> <Badge tone="cream">0.5</Badge> <Badge tone="cream">2</Badge> for litres, <Badge tone="bad">A</Badge> for absent, clear for no entry. Amounts use the rate valid on each date.</>}
         right={
           <div className="flex flex-wrap items-center gap-2">
             <MonthNav month={month} onChange={setMonth} />
             <SearchBox value={q} onChange={setQ} placeholder="Filter customer…" className="w-[160px]" />
+            <Btn size="sm" variant={showMoney ? "primary" : "outline"} onClick={() => setShowMoney((v) => !v)}><IndianRupee size={13} /> {showMoney ? "₹ in cells: on" : "₹ in cells: off"}</Btn>
             {editable && (
               <Btn size="sm" variant="cream" onClick={() => {
                 const n = applyMilkPlan(month);
@@ -108,6 +174,16 @@ function MilkSheet() {
                 })),
                 "Total L": m.litres, "Amount (₹)": m.amount, "Rate note": "per-day rate applied",
               })),
+            }, {
+              name: "Amounts (₹)",
+              rows: customers.map(({ c, m }) => ({
+                Customer: c.name, Code: c.code,
+                ...Object.fromEntries(Array.from({ length: days }, (_, i) => {
+                  const e = db.milkEntries.find((x) => x.customerId === c.id && x.date === `${month}-${pad(i + 1)}`);
+                  return [String(i + 1), e && !e.absent ? e.amount : ""];
+                })),
+                "Total L": m.litres, "Amount (₹)": m.amount,
+              })),
             }])}><Download size={13} /> Excel</Btn>
           </div>
         }
@@ -122,7 +198,7 @@ function MilkSheet() {
                 const isToday = date === t;
                 const sun = new Date(date + "T00:00:00").getDay() === 0;
                 return (
-                  <th key={i} className={`px-1 py-2 text-center border-b border-line dark:border-dline font-bold num ${isToday ? "bg-cream-100 dark:bg-cream-500/20 text-cream-700 dark:text-cream-400" : sun ? "text-bad-500" : "text-mute dark:text-dmute"}`} style={{ minWidth: 36 }}>
+                  <th key={i} className={`px-1 py-2 text-center border-b border-line dark:border-dline font-bold num ${isToday ? "bg-cream-100 dark:bg-cream-500/20 text-cream-700 dark:text-cream-400" : sun ? "text-bad-500" : "text-mute dark:text-dmute"}`} style={{ minWidth: showMoney ? 48 : 36 }}>
                     {i + 1}
                   </th>
                 );
@@ -141,6 +217,12 @@ function MilkSheet() {
                       <p className="font-semibold text-[12.5px] whitespace-nowrap">{c.name}</p>
                       <p className="text-[10px] text-mute dark:text-dmute num">plan {c.defaultMilkQty} L · {m.absents} absent</p>
                     </div>
+                    {(() => {
+                      const r = rateForDate(db.milkRates, t, c.id);
+                      const special = db.milkRates.some((x) => x.customerId === c.id);
+                      const chip = <span className={`num text-[10.5px] font-bold px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5 ${special ? "bg-cream-100 text-cream-700 dark:bg-cream-500/20 dark:text-cream-400" : "bg-pine-50 text-pine-700 dark:bg-pine-900/30 dark:text-pine-300"}`}>{special && <Tag size={9} />}₹{r ?? "—"}</span>;
+                      return canRate ? <button title="Set a special rate for this customer" onClick={() => setRateFor(c.id)} className="ml-auto hover:brightness-95">{chip}</button> : <span className="ml-auto">{chip}</span>;
+                    })()}
                   </div>
                 </td>
                 {Array.from({ length: days }, (_, i) => {
@@ -149,7 +231,7 @@ function MilkSheet() {
                   const isToday = date === t;
                   return (
                     <td key={i} className={`px-[3px] py-1 border-b border-line dark:border-dline text-center ${isToday ? "bg-cream-100/70 dark:bg-cream-500/10" : ""}`}>
-                      {date <= t || editable ? <DayCell customerId={c.id} date={date} entry={e} editable={editable && date <= t} /> : <span className="text-mute">·</span>}
+                      {date <= t || editable ? <DayCell customerId={c.id} date={date} entry={e} editable={date <= t && canEditMilkDate(role, date)} showMoney={showMoney} /> : <span className="text-mute">·</span>}
                     </td>
                   );
                 })}
@@ -175,6 +257,72 @@ function MilkSheet() {
           </tfoot>
         </table>
       </div>
+      {rateFor && <SpecialRateModal customerId={rateFor} onClose={() => setRateFor(null)} />}
+    </Card>
+  );
+}
+
+/** Daily Entry: one day at a time, easy on a phone — today, yesterday or the day before */
+function DailyEntry() {
+  const db = useDb();
+  const { currentUser, setMilkEntry } = useApp();
+  const role = currentUser()?.role;
+  const t = todayISO();
+  const [date, setDate] = useState(t);
+  const [q, setQ] = useState("");
+  const editable = canEditMilkDate(role, date) && date <= t;
+  const unlimited = role === "owner" || role === "manager";
+  const quick = [{ label: "Today", d: t }, { label: "Yesterday", d: shiftDate(t, -1) }, { label: "2 days ago", d: shiftDate(t, -2) }];
+
+  const rows = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    const map = new Map(db.milkEntries.filter((e) => e.date === date).map((e) => [e.customerId, e]));
+    return db.customers
+      .filter((c) => c.active || map.has(c.id))
+      .filter((c) => !s || c.name.toLowerCase().includes(s) || c.code.toLowerCase().includes(s))
+      .map((c) => ({ c, e: map.get(c.id) }))
+      .sort((a, b) => a.c.name.localeCompare(b.c.name));
+  }, [db, date, q]);
+  const tot = rows.reduce((a, { e }) => (e && !e.absent ? { l: a.l + e.qty, amt: a.amt + e.amount } : a), { l: 0, amt: 0 });
+  const missing = rows.filter(({ c, e }) => !e && c.defaultMilkQty > 0).length;
+
+  return (
+    <Card>
+      <CardHead
+        title={`Milk entry — ${fmtDateFull(date)}`}
+        sub={unlimited ? "Pick any day up to today to add or correct milk." : "You can add or correct today and the previous 2 days."}
+        right={<SearchBox value={q} onChange={setQ} placeholder="Find customer…" className="w-[160px]" />}
+      />
+      <div className="px-4 pb-3 flex flex-wrap items-center gap-2">
+        {quick.map((x) => (
+          <button key={x.d} onClick={() => setDate(x.d)} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${date === x.d ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline"}`}>{x.label}</button>
+        ))}
+        <input type="date" className="inp !w-auto !py-1.5" value={date} max={t} min={unlimited ? undefined : shiftDate(t, -2)} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <span className="ml-auto flex gap-2">
+          <Badge tone="info">{qty(tot.l)} L</Badge><Badge tone="ok">{inr(tot.amt)}</Badge>
+          {missing > 0 && <Badge tone="warn">{missing} not entered</Badge>}
+        </span>
+      </div>
+      <div className="px-3 pb-3 divide-y divide-line dark:divide-dline">
+        {rows.map(({ c, e }) => (
+          <div key={c.id} data-row className="flex items-center gap-3 py-2 px-1">
+            <Avatar name={c.name} size={30} />
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="text-[13px] font-semibold truncate">{c.name}</p>
+              <p className="text-[10.5px] text-mute dark:text-dmute num">plan {c.defaultMilkQty} L · ₹{rateForDate(db.milkRates, date, c.id) ?? "—"}/L</p>
+            </div>
+            {editable && (
+              <>
+                <button className="text-[11px] font-semibold px-2 py-1 rounded-md bg-pine-50 dark:bg-pine-900/30 text-pine-700 dark:text-pine-300" onClick={() => setMilkEntry(c.id, date, String(c.defaultMilkQty))}>Plan</button>
+                <button className="text-[11px] font-semibold px-2 py-1 rounded-md bg-bad-100 dark:bg-bad-500/15 text-bad-600" onClick={() => setMilkEntry(c.id, date, "A")}>A</button>
+              </>
+            )}
+            <DayCell customerId={c.id} date={date} entry={e} editable={editable} showMoney wide />
+          </div>
+        ))}
+        {rows.length === 0 && <p className="text-center text-mute py-8 text-sm">No customers match.</p>}
+      </div>
+      {!editable && <p className="px-4 pb-4 text-xs text-mute">This date is outside the days you can edit. Ask the owner or manager to change it.</p>}
     </Card>
   );
 }
@@ -298,18 +446,22 @@ function ReportsTab() {
 }
 
 export default function MilkPage() {
-  const { params } = useApp();
+  const { params, canDo } = useApp();
   const [tab, setTab] = useState(params.tab ?? "sheet");
   return (
     <div>
       <PageHead title="Milk Book" sub="Daily quantities, absences, rates and monthly milk revenue — the heart of the shop" />
       <Tabs active={tab} onChange={setTab} tabs={[
         { id: "sheet", label: "Daily Milk Sheet", icon: MilkIcon },
+        ...(canDo("milk.edit") ? [{ id: "daily", label: "Daily Entry", icon: CalendarDays }] : []),
+        ...(canDo("suppliers.manage") ? [{ id: "supplier", label: "Supplier Milk", icon: Truck }] : []),
         { id: "rates", label: "Milk Rates", icon: IndianRupee },
         { id: "reports", label: "Milk Reports", icon: FileBarChart2 },
       ]} />
       <div className="mt-4 anim-rise">
         {tab === "sheet" && <MilkSheet />}
+        {tab === "daily" && <DailyEntry />}
+        {tab === "supplier" && <MilkReceiptsTab />}
         {tab === "rates" && <RatesTab />}
         {tab === "reports" && <ReportsTab />}
       </div>
