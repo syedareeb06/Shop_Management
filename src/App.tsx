@@ -18,6 +18,8 @@ import { WhatsAppPage, ExcelPage, AuditPage, SettingsPage } from "./pages/System
 import { EmptyState, Btn } from "./components/ui";
 import { ShieldCheck } from "lucide-react";
 import type { Role } from "./lib/types";
+import { useCloud } from "./lib/cloud";
+import { CloudGate, ConflictPanel } from "./components/CloudUI";
 
 /** Route → minimum roles allowed. Customer role is handled separately (portal). */
 const ROUTE_ROLES: Record<string, Role[]> = {
@@ -42,6 +44,13 @@ const ROUTE_ROLES: Record<string, Role[]> = {
 export default function App() {
   const { route, sessionUserId, currentUser, nav } = useApp();
   const user = currentUser();
+  const cloudPhase = useCloud((c) => c.phase);
+  const cloudSync = useCloud((c) => c.sync);
+
+  // cloud configured but this device isn't connected yet → connect first
+  if (cloudPhase === "starting" || cloudPhase === "connecting") return <CloudGate connecting />;
+  if (cloudPhase === "signed-out") return <CloudGate connecting={false} />;
+  if (cloudPhase === "ready" && cloudSync === "conflict") return <ConflictPanel />;
 
   // not signed in → login (regardless of any stale route)
   if (!sessionUserId || !user) return <Login />;

@@ -2,6 +2,9 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
+import { initCloud } from "./lib/cloud";
+
+initCloud();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(<App />);
 

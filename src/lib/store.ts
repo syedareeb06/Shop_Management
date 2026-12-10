@@ -1,9 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { DB, User, Role, PayMethod, Settings } from "./types";
-import { buildSeed } from "./seed";
+import type { DB, User, Role, PayMethod, Settings, MilkReceipt } from "./types";
+import { buildSeed, normalizeDb } from "./seed";
 import {
-  can, rateForDate, round2, todayISO, monthNow, daysInMonth, pad, buildBill, dayCash, endOfMonth,
+  can, canEditMilkDate, rateForDate, round2, todayISO, monthNow, daysInMonth, pad, buildBill, dayCash, endOfMonth,
 } from "./calc";
 import type { Perm } from "./types";
 
@@ -47,6 +47,7 @@ interface AppState {
   applyMilkPlan: (month: string) => number;
   saveRate: (data: { startDate: string; rate: number; customerId?: string }, id?: string) => void;
   deleteRate: (id: string) => void;
+  repriceMilk: (customerId: string, fromDate: string) => number;
 
   /* products */
   saveProduct: (data: Partial<DB["products"][number]> & { name: string; categoryId: string; unit: string; price: number }, id?: string) => boolean;
@@ -74,6 +75,11 @@ interface AppState {
   /* expenses & cash */
   addExpense: (d: { date: string; category: string; description: string; amount: number; method: PayMethod; note: string }) => boolean;
   closeDay: (d: { date: string; actual: number; note: string }) => boolean;
+  saveDailySale: (d: { date: string; cash: number; online: number; note: string }) => boolean;
+
+  /* supplier milk (received daily with quality readings) */
+  addMilkReceipt: (d: Omit<MilkReceipt, "id" | "by">) => boolean;
+  deleteMilkReceipt: (id: string) => void;
 
   /* system */
   saveSettings: (s: Settings) => void;
@@ -225,6 +231,7 @@ export const useApp = create<AppState>()(
 
         setMilkEntry: (customerId, date, raw) => {
           if (!guard("milk.edit")) return;
+          if (!canEditMilkDate(actor()?.role, date)) { get().toast("Milk staff can edit only today and the previous 2 days — ask the owner or manager to change older dates.", "bad"); return; }
           const db = get().db;
           const existing = db.milkEntries.find((e) => e.customerId === customerId && e.date === date);
           const value = raw.trim();
@@ -477,6 +484,58 @@ export const useApp = create<AppState>()(
           get().toast(`Expense of ₹${d.amount.toLocaleString("en-IN")} recorded`, "ok");
           return true;
         },
+        saveDailySale: (d) => {
+          const u = actor();
+          if (!u || !(can(u.role, "cash.manage") || can(u.role, "payments.record"))) { get().toast("Not allowed — your role can't perform this action.", "bad"); return false; }
+          if (d.cash < 0 || d.online < 0 || !isFinite(d.cash) || !isFinite(d.online)) { get().toast("Enter valid amounts (0 or more)", "bad"); return false; }
+          const existing = get().db.dailySales.find((x) => x.date === d.date);
+          const row = { id: existing?.id ?? uid(), date: d.date, cash: round2(d.cash), online: round2(d.online), note: d.note, by: u.username };
+          set((st) => ({ db: { ...st.db, dailySales: [...st.db.dailySales.filter((x) => x.date !== d.date), row] } }));
+          log(existing ? "UPDATE" : "CREATE", "daily_sales", d.date, `Counter sales: cash ₹${row.cash}, online ₹${row.online}`);
+          get().toast("Daily sales saved", "ok");
+          return true;
+        },
+        addMilkReceipt: (d) => {
+          if (!guard("suppliers.manage")) return false;
+          const sup = get().db.suppliers.find((x) => x.id === d.supplierId);
+          if (!sup) { get().toast("Choose a supplier", "bad"); return false; }
+          if (!(d.qty > 0)) { get().toast("Enter the litres received", "bad"); return false; }
+          const bad = (n: number, max: number) => !isFinite(n) || n < 0 || n > max;
+          if (bad(d.fat, 15) || bad(d.snf, 20) || bad(d.water, 100) || bad(d.lrf, 60)) { get().toast("Check the readings: fat ≤ 15%, SNF ≤ 20%, water ≤ 100%, LR ≤ 60", "bad"); return false; }
+          if (bad(d.rate, 1000) || bad(d.amount, 10000000) || bad(d.paid, 10000000)) { get().toast("Check rate, amount and money paid", "bad"); return false; }
+          if (d.paid > d.amount) { get().toast("Money paid can't be more than the milk amount — record advances under Suppliers → Payment", "bad"); return false; }
+          const row = { id: uid(), ...d, by: actor()?.username ?? "" };
+          set((st) => ({ db: { ...st.db, milkReceipts: [...st.db.milkReceipts, row] } }));
+          log("CREATE", "milk_receipt", d.supplierId, `${sup.name}: ${d.qty} L (${d.shift}), fat ${d.fat}% SNF ${d.snf}% water ${d.water}% LR ${d.lrf} — ₹${d.amount}, paid ₹${d.paid}`);
+          get().toast("Milk receipt saved", "ok");
+          return true;
+        },
+        deleteMilkReceipt: (id) => {
+          if (!guard("suppliers.manage")) return;
+          const r = get().db.milkReceipts.find((x) => x.id === id);
+          if (!r) return;
+          set((st) => ({ db: { ...st.db, milkReceipts: st.db.milkReceipts.filter((x) => x.id !== id) } }));
+          log("DELETE", "milk_receipt", r.supplierId, `Removed ${r.qty} L receipt of ${r.date} (₹${r.amount})`);
+          get().toast("Milk receipt removed", "info");
+        },
+        repriceMilk: (customerId, fromDate) => {
+          if (!guard("rates.manage")) return 0;
+          const db = get().db;
+          let n = 0;
+          const entries = db.milkEntries.map((e) => {
+            if (e.customerId !== customerId || e.date < fromDate || e.absent) return e;
+            const rate = rateForDate(db.milkRates, e.date, customerId) ?? 0;
+            if (rate === e.rate) return e;
+            n++;
+            return { ...e, rate, amount: round2(e.qty * rate) };
+          });
+          if (n) {
+            set((st) => ({ db: { ...st.db, milkEntries: entries } }));
+            const c = db.customers.find((x) => x.id === customerId);
+            log("UPDATE", "milk_entry", c?.code ?? customerId, `Re-priced ${n} saved milk entries from ${fromDate} to the current rate card`);
+          }
+          return n;
+        },
         closeDay: (d) => {
           if (!guard("cash.manage")) return false;
           const db = get().db;
@@ -581,7 +640,7 @@ export const useApp = create<AppState>()(
               return "This file doesn't look like a ShopKhata backup.";
             const d = data as DB;
             if (typeof d.settings?.shopName !== "string") return "Backup is missing shop settings.";
-            set({ db: { ...buildSeed(), ...d, audit: [{ id: uid(), at: todayISO() + " " + new Date().toTimeString().slice(0, 5), user: actor()?.name ?? "", role: "owner", action: "RESTORE", entity: "database", entityId: "backup", detail: "Database restored from backup file" }, ...(d.audit ?? [])] } });
+            set({ db: normalizeDb({ ...d, audit: [{ id: uid(), at: todayISO() + " " + new Date().toTimeString().slice(0, 5), user: actor()?.name ?? "", role: "owner", action: "RESTORE", entity: "database", entityId: "backup", detail: "Database restored from backup file" }, ...(d.audit ?? [])] }) });
             get().toast("Backup restored successfully", "ok");
             return null;
           } catch {
@@ -599,6 +658,11 @@ export const useApp = create<AppState>()(
     {
       name: "shopkhata_v1",
       partialize: (s) => ({ db: s.db, sessionUserId: s.sessionUserId, theme: s.theme }),
+      // older saved data lacks newer collections (milk receipts, daily sales) and may carry the old shop name
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<AppState>;
+        return { ...current, ...p, db: p.db ? normalizeDb(p.db) : current.db };
+      },
     }
   )
 );

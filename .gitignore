@@ -3,3 +3,8 @@ node_modules/
 dist/
 build/
 *.log
+
+# local secrets — never commit
+.env
+.env.*
+!.env.example

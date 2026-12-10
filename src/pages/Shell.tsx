@@ -7,6 +7,7 @@ import {
 import { useApp, useDb } from "../lib/store";
 import { can, notices, customerBalance, type Notice } from "../lib/calc";
 import { cx, Badge, Avatar, Toasts } from "../components/ui";
+import { CloudBadge } from "../components/CloudUI";
 import { inr } from "../lib/format";
 import type { Perm } from "../lib/types";
 
@@ -239,6 +240,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="ml-auto flex items-center gap-1.5">
             <GlobalSearch />
+            <CloudBadge />
             <NotifBell />
             <button onClick={toggleTheme} className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors" title="Toggle dark mode">
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}

@@ -218,18 +218,20 @@ export function buildSeed(): DB {
       { id: "sm3", productId: "p6", date: dm(m1, 22), type: "adjust", qty: -0.5, note: "Spillage written off" },
     ],
     milkRates, milkEntries, purchases, otherCharges, payments,
-    bills: customers.map((c) => {
-      const b = buildBill(db, c.id, m1);
-      return { ...b, generatedAt: dm(m0, 2) };
-    }),
+    bills: [],
     workers, advances, salaryPayments, suppliers, supplierPurchases, supplierPayments, expenses,
+    milkReceipts: [],
+    dailySales: [],
     closings: [],
     audit,
     settings: {
-      shopName: "Gupta Dairy & General Store", ownerName: "Ramesh Gupta", mobile: "9822044556",
+      shopName: "Bilal Dairy", ownerName: "Ramesh Gupta", mobile: "9822044556",
       address: "Shop 4, Ganesh Peth Main Road, Pune 411002", openingCash: 5000, milkCostPerL: 48, currency: "₹",
     },
   };
+
+  /* bills depend on the finished db (buildBill reads it), so build them after db exists */
+  db.bills = customers.map((c) => ({ ...buildBill(db, c.id, m1), generatedAt: dm(m0, 2) }));
 
   /* daily closings for the last 3 days (except today) */
   for (const back of [3, 2, 1]) {
@@ -241,5 +243,14 @@ export function buildSeed(): DB {
       note: back === 2 ? "₹50 short — counted twice" : "Tallied", closedBy: "Ramesh Gupta",
     });
   }
+  return db;
+}
+
+export const OLD_DEFAULT_SHOP_NAME = "Gupta Dairy & General Store";
+
+/** Make any saved / restored / downloaded database safe to use: fill collections added in newer versions and apply the Bilal Dairy rename. */
+export function normalizeDb(d: Partial<DB>): DB {
+  const db = { ...buildSeed(), ...d } as DB;
+  if (db.settings?.shopName === OLD_DEFAULT_SHOP_NAME) db.settings = { ...db.settings, shopName: "Bilal Dairy" };
   return db;
 }
