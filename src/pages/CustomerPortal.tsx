@@ -65,15 +65,30 @@ export default function CustomerPortal() {
         <div className="card overflow-hidden anim-rise">
           <div className="bg-pine-800 dark:bg-pine-950 text-white p-6 relative overflow-hidden">
             <div className="absolute -right-10 -top-16 w-52 h-52 rounded-full bg-cream-500/15 blur-2xl" />
-            <p className="text-[12px] uppercase tracking-[.14em] text-pine-300 font-bold">Current pending</p>
-            <p className={cx("num font-display font-bold text-[44px] leading-tight mt-1", data.balance > 0 ? "text-cream-400" : "text-emerald-300")}>{inr(data.balance)}</p>
-            <p className="text-[12.5px] text-pine-200 mt-1">{data.balance > 0 ? `Kindly clear at the shop or via UPI · ${db.settings.mobile}` : "All settled — thank you! 🙏"}</p>
-            {data.balance > 0 && (
-              <a href={waLink(c.mobile, reminderMessage(db.settings, c, data.balance, monthNow()))} target="_blank" rel="noreferrer"
-                className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-2 rounded-[10px] bg-ok-500 hover:bg-ok-600 text-white text-[13px] font-semibold transition-colors">
-                <MessageCircle size={14} /> Message the shop
-              </a>
-            )}
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] uppercase tracking-[.14em] text-pine-300 font-bold">Account Balance</p>
+              <span className={cx("px-2.5 py-0.5 rounded-full text-[11px] font-semibold", data.balance > 0 ? "bg-cream-500/20 text-cream-300 border border-cream-400/25" : "bg-emerald-500/20 text-emerald-300 border border-emerald-400/25")}>
+                {data.balance > 0 ? "Payment Due" : "Account Settled"}
+              </span>
+            </div>
+            <p className={cx("num font-display font-bold text-[40px] sm:text-[44px] leading-tight mt-1.5", data.balance > 0 ? "text-cream-400" : "text-emerald-300")}>{inr(data.balance)}</p>
+            <p className="text-[12.5px] text-pine-200 mt-1">
+              {data.balance > 0 ? `Payable at ${db.settings.shopName} or via UPI (${db.settings.mobile})` : "All dues are cleared. Thank you for your continued business."}
+            </p>
+            <div className="flex flex-wrap gap-2 mt-4">
+              {data.balance > 0 && (
+                <a href={waLink(c.mobile, reminderMessage(db.settings, c, data.balance, monthNow()))} target="_blank" rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-ok-500 hover:bg-ok-600 text-white text-[13px] font-semibold transition-colors shadow-sm">
+                  <MessageCircle size={14} /> Message the shop
+                </a>
+              )}
+              {data.bills[0] && (
+                <button onClick={() => setViewBill(data.bills[0])}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-white/10 hover:bg-white/15 border border-white/15 text-white text-[13px] font-semibold transition-colors">
+                  <Receipt size={14} /> Latest bill ({monthLabel(data.bills[0].month)})
+                </button>
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-line dark:divide-dline">
             {[
@@ -224,39 +239,40 @@ export default function CustomerPortal() {
   } as Record<string, React.ReactNode>;
 
   return (
-    <div className="min-h-screen ambient">
+    <div className="min-h-screen ambient flex flex-col">
       {/* top bar */}
-      <header className="sticky top-0 z-30 bg-paper/85 dark:bg-dpaper/85 backdrop-blur border-b border-line dark:border-dline">
-        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
-          <span className="w-8 h-8 rounded-[9px] bg-pine-700 text-cream-400 flex items-center justify-center"><MilkIcon size={16} /></span>
+      <header className="sticky top-0 z-30 bg-paper/85 dark:bg-dpaper/85 backdrop-blur-md border-b border-line dark:border-dline">
+        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center gap-3">
+          <span className="w-8 h-8 rounded-[9px] bg-pine-800 text-cream-400 flex items-center justify-center shadow-xs"><MilkIcon size={16} /></span>
           <div className="min-w-0">
             <p className="font-display font-bold text-[14px] leading-none">{db.settings.shopName}</p>
-            <p className="text-[10.5px] text-mute dark:text-dmute mt-0.5">Customer khata · {c.name}</p>
+            <p className="text-[11px] text-mute dark:text-dmute mt-0.5">Customer Portal · {c.name}</p>
           </div>
           <div className="ml-auto flex items-center gap-1">
-            <button onClick={toggleTheme} className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2">{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}</button>
-            <button onClick={logout} className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 text-mute" title="Sign out"><LogOut size={16} /></button>
+            <Badge tone="info" className="hidden sm:inline-flex mr-1">Read-only</Badge>
+            <button onClick={toggleTheme} aria-label="Toggle theme" className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2">{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}</button>
+            <button onClick={logout} className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 text-mute hover:text-ink dark:hover:text-dink" title="Sign out" aria-label="Sign out"><LogOut size={16} /></button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-5 pb-24 sm:pb-8">
-        {tabs[tab]}
-      </main>
-
-      {/* bottom nav (mobile) / pill nav (desktop) */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 sm:sticky sm:top-14 sm:z-20 bg-card/95 dark:bg-dcard/95 backdrop-blur border-t sm:border-b border-line dark:border-dline sm:mt-0">
-        <div className="max-w-3xl mx-auto flex overflow-x-auto px-2 py-1.5 gap-1">
+      {/* bottom nav (mobile) / top pill nav (desktop) */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 sm:sticky sm:top-14 sm:z-20 bg-card/95 dark:bg-dcard/95 backdrop-blur-md border-t sm:border-t-0 sm:border-b border-line dark:border-dline">
+        <div className="max-w-4xl mx-auto flex overflow-x-auto px-2 py-1.5 gap-1">
           {NAV.map((n) => (
             <button key={n.id} onClick={() => setTab(n.id)}
-              className={cx("flex-1 min-w-[64px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-2 py-1.5 rounded-[10px] text-[10.5px] sm:text-[12px] font-semibold transition-all",
-                tab === n.id ? "bg-pine-700 text-white" : "text-inksoft dark:text-dmute hover:bg-pine-50 dark:hover:bg-dcard2")}>
+              className={cx("flex-1 min-w-[64px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-2 py-1.5 rounded-[10px] text-[10.5px] sm:text-[12.5px] font-semibold transition-all cursor-pointer",
+                tab === n.id ? "bg-pine-700 text-white shadow-xs" : "text-inksoft dark:text-dmute hover:bg-pine-50 dark:hover:bg-dcard2")}>
               <n.icon size={15} />
               {n.label}
             </button>
           ))}
         </div>
       </nav>
+
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 py-6 pb-24 sm:pb-10">
+        {tabs[tab]}
+      </main>
 
       {viewBill && <BillModal bill={viewBill} customer={c} settings={db.settings} onClose={() => setViewBill(null)} />}
       <Toasts />

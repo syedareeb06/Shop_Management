@@ -58,25 +58,34 @@ export function MethodDonut({ data }: { data: { name: string; value: number }[] 
   const c = useColors();
   const colors = [c.pine, c.cream, c.info, "#94a3b8"];
   const total = data.reduce((s, d) => s + d.value, 0);
+  const nonZero = data.filter((d) => d.value > 0);
   return (
-    <div className="flex items-center gap-2">
-      <div className="h-[168px] w-[150px] shrink-0">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie data={data.filter((d) => d.value > 0)} dataKey="value" innerRadius={46} outerRadius={68} paddingAngle={3} strokeWidth={0}>
-              {data.filter((d) => d.value > 0).map((_, i) => <Cell key={i} fill={colors[i % 4]} />)}
-            </Pie>
-            <Tooltip content={<Tip />} />
-          </PieChart>
-        </ResponsiveContainer>
+    <div className="flex items-center gap-3">
+      <div className="h-[164px] w-[144px] shrink-0 relative">
+        {total === 0 ? (
+          <div className="h-full w-full flex items-center justify-center">
+            <div className="w-[116px] h-[116px] rounded-full border-[14px] border-line dark:border-dline flex items-center justify-center text-[11px] text-mute">
+              No data
+            </div>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={nonZero} dataKey="value" innerRadius={44} outerRadius={66} paddingAngle={3} strokeWidth={0}>
+                {nonZero.map((_, i) => <Cell key={i} fill={colors[i % 4]} />)}
+              </Pie>
+              <Tooltip content={<Tip />} />
+            </PieChart>
+          </ResponsiveContainer>
+        )}
       </div>
-      <div className="space-y-2 min-w-0">
+      <div className="space-y-2 min-w-0 flex-1">
         {data.map((d, i) => (
           <div key={d.name} className="flex items-center gap-2 text-xs">
             <span className="w-2.5 h-2.5 rounded-[4px] shrink-0" style={{ background: colors[i % 4] }} />
-            <span className="text-mute dark:text-dmute w-12">{d.name}</span>
-            <span className="num font-semibold">₹{d.value.toLocaleString("en-IN")}</span>
-            <span className="text-mute dark:text-dmute num">{total ? Math.round((d.value / total) * 100) : 0}%</span>
+            <span className="text-mute dark:text-dmute w-11">{d.name}</span>
+            <span className="num font-semibold ml-auto">₹{d.value.toLocaleString("en-IN")}</span>
+            <span className="text-mute dark:text-dmute num w-8 text-right">{total ? Math.round((d.value / total) * 100) : 0}%</span>
           </div>
         ))}
       </div>

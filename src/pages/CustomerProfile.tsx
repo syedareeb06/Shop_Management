@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, MessageCircle, Wallet, ShoppingCart, Printer, Plus, FileText, CalendarRange, Smartphone, Banknote, Landmark } from "lucide-react";
+import { ArrowLeft, MessageCircle, Wallet, ShoppingCart, Printer, Plus, FileText, CalendarRange, Smartphone, Banknote, Landmark, Phone } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
 import { Btn, Card, CardHead, Badge, StatusBadge, Tabs, MonthNav, Avatar, TableWrap, EmptyState, Money } from "../components/ui";
@@ -34,14 +34,14 @@ export default function CustomerProfile() {
     return { balance, ms, payments, lastPay, milk, purchases, charges, bills };
   }, [db, c, month]);
 
-  if (!c || !data) return <EmptyState title="Customer not found" action={<Btn onClick={() => nav("customers")}>Back to customers</Btn>} />;
-
   const billMonths = useMemo(() => {
     const months: string[] = [];
     let m = monthNow();
     for (let i = 0; i < 6; i++) { months.push(m); m = addMonths(m, -1); }
     return months;
   }, [db.customers.length]);
+
+  if (!c || !data) return <EmptyState title="Customer not found" action={<Btn onClick={() => nav("customers")}>Back to customers</Btn>} />;
 
   return (
     <div>
@@ -59,7 +59,11 @@ export default function CustomerProfile() {
               <StatusBadge status={c.active ? "active" : "inactive"} />
               {c.loginEnabled && <Badge tone="info">portal login on</Badge>}
             </div>
-            <p className="text-[13px] text-mute dark:text-dmute mt-1">📱 <span className="num">{c.mobile}</span> · {c.address || "no address"} {c.notes && <span className="text-cream-600 dark:text-cream-400">· {c.notes}</span>}</p>
+            <p className="text-[13px] text-mute dark:text-dmute mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="inline-flex items-center gap-1 num"><Phone size={12} /> {c.mobile}</span>
+              <span>· {c.address || "no address"}</span>
+              {c.notes && <span className="text-cream-600 dark:text-cream-400">· {c.notes}</span>}
+            </p>
           </div>
           <div className="text-right">
             <p className="text-[11px] font-bold uppercase tracking-widest text-mute dark:text-dmute">Current pending</p>

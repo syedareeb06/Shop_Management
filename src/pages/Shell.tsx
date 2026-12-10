@@ -2,15 +2,15 @@ import React, { useMemo, useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard, Users, UserPlus, Milk, PackageOpen, ShoppingCart, Receipt, Briefcase, Truck,
   Flame, Wallet, MessageCircle, FileBarChart2, FileSpreadsheet, ScrollText, Settings, LogOut,
-  Moon, Sun, Bell, Menu, Search, X, ChevronRight, Store, IndianRupee, Scale, AlertTriangle,
+  Moon, Sun, Bell, Menu, Search, X, ChevronRight, Store, IndianRupee, CheckCircle2, Plus, CornerDownLeft,
 } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
-import { can, notices, customerBalance, type Notice } from "../lib/calc";
-import { cx, Badge, Avatar, Toasts } from "../components/ui";
+import { can, notices, customerBalance, lowStock, dayCash, todayISO, type Notice } from "../lib/calc";
+import { cx, Badge, Avatar, Toasts, Btn } from "../components/ui";
 import { inr } from "../lib/format";
 import type { Perm } from "../lib/types";
 
-interface NavItem { route: string; label: string; icon: any; perm?: Perm; badge?: () => number; }
+interface NavItem { route: string; label: string; icon: any; perm?: Perm; }
 interface NavGroup { title: string; items: NavItem[]; }
 
 const GROUPS: NavGroup[] = [
@@ -47,10 +47,10 @@ const GROUPS: NavGroup[] = [
 
 export function PageHead({ title, sub, children }: { title: React.ReactNode; sub?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 mb-5 anim-rise">
-      <div>
-        <h1 className="font-display font-bold text-[22px] sm:text-[26px] leading-tight tracking-tight">{title}</h1>
-        {sub && <p className="text-[13px] text-mute dark:text-dmute mt-1">{sub}</p>}
+    <div className="flex flex-wrap items-end justify-between gap-3 mb-6 anim-rise">
+      <div className="min-w-0">
+        <h1 className="font-display font-bold text-[22px] sm:text-[26px] leading-tight tracking-tight text-ink dark:text-dink">{title}</h1>
+        {sub && <p className="text-[13px] text-mute dark:text-dmute mt-1 max-w-2xl">{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
@@ -60,20 +60,44 @@ export function PageHead({ title, sub, children }: { title: React.ReactNode; sub
 function GlobalSearch() {
   const db = useDb();
   const nav = useApp((s) => s.nav);
+  const role = useApp((s) => s.currentUser()?.role ?? "cashier");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  const [sel, setSel] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const h = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
-    window.addEventListener("mousedown", h);
-    return () => window.removeEventListener("mousedown", h);
+    const onMouse = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen(true);
+        setTimeout(() => inputRef.current?.focus(), 0);
+      }
+      if (e.key === "Escape") { setOpen(false); inputRef.current?.blur(); }
+    };
+    window.addEventListener("mousedown", onMouse);
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("mousedown", onMouse); window.removeEventListener("keydown", onKey); };
   }, []);
+
+  const quickActions = useMemo(() => {
+    const list: { kind: string; label: string; sub: string; go: () => void; icon: any }[] = [];
+    if (can(role, "payments.record")) list.push({ kind: "Action", label: "Record Payment", sub: "Log customer cash, UPI or bank receipt", go: () => nav("sales", { tab: "payments" }), icon: Wallet });
+    if (can(role, "purchases.record")) list.push({ kind: "Action", label: "Add Product Sale", sub: "Create a ledger sale for a customer", go: () => nav("sales", { tab: "purchases" }), icon: ShoppingCart });
+    if (can(role, "milk.view")) list.push({ kind: "Page", label: "Open Milk Sheet", sub: "Daily milk delivery entries & rates", go: () => nav("milk"), icon: Milk });
+    if (can(role, "cash.manage")) list.push({ kind: "Page", label: "Daily Cash Book", sub: "Reconcile drawer & close today's cash", go: () => nav("cashbook"), icon: IndianRupee });
+    if (can(role, "reports.view")) list.push({ kind: "Page", label: "Profit & Loss Statement", sub: "Live revenue, COGS & operating net", go: () => nav("reports", { tab: "pnl" }), icon: FileBarChart2 });
+    return list;
+  }, [role, nav]);
 
   const results = useMemo(() => {
     const s = q.trim().toLowerCase();
-    if (s.length < 2) return [];
+    if (!s) return quickActions;
     const out: { kind: string; label: string; sub: string; go: () => void; icon: any }[] = [];
+    for (const a of quickActions)
+      if (a.label.toLowerCase().includes(s)) out.push(a);
     for (const c of db.customers)
       if (c.name.toLowerCase().includes(s) || c.mobile.includes(s) || c.code.toLowerCase().includes(s))
         out.push({ kind: "Customer", label: c.name, sub: `${c.code} · ${c.mobile} · pending ${inr(customerBalance(db, c.id))}`, go: () => nav("customer", { id: c.id }), icon: Users });
@@ -87,30 +111,58 @@ function GlobalSearch() {
       if (sp.name.toLowerCase().includes(s))
         out.push({ kind: "Supplier", label: sp.name, sub: sp.products, go: () => nav("suppliers"), icon: Truck });
     return out.slice(0, 8);
-  }, [q, db]);
+  }, [q, db, quickActions]);
+
+  useEffect(() => { setSel(0); }, [q, open]);
+
+  const runItem = (r: (typeof results)[number]) => {
+    r.go();
+    setOpen(false);
+    setQ("");
+    inputRef.current?.blur();
+  };
 
   return (
-    <div ref={box} className="relative hidden md:block w-[300px]">
-      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
+    <div ref={box} className="relative hidden md:block w-[290px] lg:w-[340px]">
+      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
       <input
-        className="inp pl-8 !py-1.5 !text-[13px] !rounded-full"
-        placeholder="Search customers, products, staff…"
+        ref={inputRef}
+        className="inp pl-8 pr-14 !py-1.5 !text-[13px] !rounded-[10px]"
+        placeholder="Search ledger, customers, items…"
         value={q}
         onFocus={() => setOpen(true)}
         onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+        onKeyDown={(e) => {
+          if (!open || !results.length) return;
+          if (e.key === "ArrowDown") { e.preventDefault(); setSel((i) => (i + 1) % results.length); }
+          if (e.key === "ArrowUp") { e.preventDefault(); setSel((i) => (i - 1 + results.length) % results.length); }
+          if (e.key === "Enter" && results[sel]) { e.preventDefault(); runItem(results[sel]); }
+        }}
       />
-      {open && q.trim().length >= 2 && (
-        <div className="absolute top-full mt-2 left-0 right-0 card p-1.5 z-40 anim-pop shadow-xl">
-          {results.length === 0 && <p className="text-xs text-mute dark:text-dmute px-3 py-2.5">No matches for “{q}”.</p>}
+      {!q ? (
+        <span className="kbd absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">Ctrl K</span>
+      ) : (
+        <button onClick={() => setQ("")} aria-label="Clear search" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute hover:text-ink dark:hover:text-dink"><X size={13} /></button>
+      )}
+      {open && (
+        <div className="absolute top-full mt-2 left-0 right-0 card p-1.5 z-40 anim-pop shadow-2xl">
+          <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-mute dark:text-dmute">
+            <span>{q.trim() ? "Search results" : "Quick navigation"}</span>
+            <span className="flex items-center gap-1 font-mono font-normal normal-case"><CornerDownLeft size={10} /> Enter</span>
+          </div>
+          {results.length === 0 && <p className="text-xs text-mute dark:text-dmute px-3 py-3 text-center">No matches for “{q}”.</p>}
           {results.map((r, i) => (
-            <button key={i} onClick={() => { r.go(); setOpen(false); setQ(""); }}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 text-left transition-colors">
+            <button key={i} onMouseEnter={() => setSel(i)} onClick={() => runItem(r)}
+              className={cx(
+                "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors",
+                sel === i ? "bg-pine-100/80 dark:bg-pine-900/50" : "hover:bg-pine-50 dark:hover:bg-dcard2"
+              )}>
               <span className="p-1.5 rounded-lg bg-pine-100 text-pine-700 dark:bg-pine-900/50 dark:text-pine-200 shrink-0"><r.icon size={13} /></span>
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-semibold truncate">{r.label}</span>
                 <span className="block text-[11px] text-mute dark:text-dmute truncate">{r.sub}</span>
               </span>
-              <Badge tone="neutral" className="ml-auto shrink-0">{r.kind}</Badge>
+              <Badge tone={r.kind === "Action" ? "cream" : "neutral"} className="ml-auto shrink-0">{r.kind}</Badge>
             </button>
           ))}
         </div>
@@ -133,20 +185,29 @@ function NotifBell() {
   const toneDot: Record<Notice["tone"], string> = { bad: "bg-bad-500", warn: "bg-warn-500", info: "bg-info-500", ok: "bg-ok-500" };
   return (
     <div ref={box} className="relative">
-      <button onClick={() => setOpen(!open)} className="relative p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors">
+      <button onClick={() => setOpen(!open)} aria-label="Notifications" className="relative p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors">
         <Bell size={17} />
-        {list.length > 0 && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-bad-500 pulse-dot" />}
+        {list.length > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-bad-500 pulse-dot ring-2 ring-paper dark:ring-dpaper" />}
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-[320px] card p-1.5 z-40 anim-pop shadow-xl">
-          <p className="px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-mute dark:text-dmute">Notifications · {list.length}</p>
-          {list.length === 0 && <p className="text-xs text-mute dark:text-dmute px-3 pb-3">All clear — nothing needs attention. 🎉</p>}
+        <div className="absolute right-0 top-full mt-2 w-[330px] card p-1.5 z-40 anim-pop shadow-2xl">
+          <div className="px-3 py-2 flex items-center justify-between border-b border-line dark:border-dline mb-1">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-mute dark:text-dmute">Action Center</span>
+            <Badge tone={list.length ? "bad" : "ok"}>{list.length} {list.length === 1 ? "item" : "items"}</Badge>
+          </div>
+          {list.length === 0 && (
+            <div className="px-3 py-6 text-center">
+              <CheckCircle2 size={22} className="mx-auto text-ok-500 mb-1.5" />
+              <p className="text-xs font-medium text-ink dark:text-dink">All clear</p>
+              <p className="text-[11px] text-mute dark:text-dmute mt-0.5">No alerts or pending actions right now.</p>
+            </div>
+          )}
           <div className="max-h-[320px] overflow-y-auto">
             {list.map((n) => (
               <button key={n.id} onClick={() => { nav(n.route, n.params ?? {}); setOpen(false); }}
-                className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 text-left">
+                className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 text-left transition-colors">
                 <span className={cx("w-2 h-2 rounded-full mt-1.5 shrink-0", toneDot[n.tone])} />
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-semibold leading-tight">{n.title}</span>
                   <span className="block text-[11px] text-mute dark:text-dmute mt-0.5 truncate">{n.sub}</span>
                 </span>
@@ -166,47 +227,70 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const user = currentUser();
   const role = user?.role ?? "cashier";
 
+  const pendingReqCount = useMemo(() => db.accessRequests.filter((r) => r.status === "pending").length, [db.accessRequests]);
+  const lowStockCount = useMemo(() => lowStock(db).length, [db.products]);
+  const todayCashClosed = useMemo(() => !!dayCash(db, todayISO()).closing, [db.closings]);
+
+  const badgeCount = (label: string) => {
+    if (label === "Access Requests" && pendingReqCount > 0) return pendingReqCount;
+    if (label === "Products & Inventory" && lowStockCount > 0) return lowStockCount;
+    return 0;
+  };
+
   const visible = (g: NavGroup) =>
     g.items
       .filter((it) => !it.perm || can(role, it.perm))
       .filter((it, i, arr) => arr.findIndex((x) => x.label === it.label) === i || i === 0);
 
-  const activeLabel = GROUPS.flatMap((g) => g.items).find((i) => i.route === route)?.label;
+  const activeLabel = useMemo(() => {
+    if (route === "customer") return "Customer Profile";
+    if (route === "customers" && params.tab === "requests") return "Access Requests";
+    return GROUPS.flatMap((g) => g.items).find((i) => i.route === route)?.label ?? "ShopKhata";
+  }, [route, params.tab]);
 
   return (
     <div className="min-h-screen ambient flex">
       {/* sidebar */}
       <aside className={cx(
-        "fixed lg:sticky top-0 z-40 h-screen w-[248px] shrink-0 bg-pine-900 dark:bg-pine-950 text-pine-100 flex flex-col transition-transform duration-300 lg:translate-x-0",
+        "fixed lg:sticky top-0 z-40 h-screen w-[252px] shrink-0 bg-pine-900 dark:bg-pine-950 text-pine-100 flex flex-col border-r border-white/[0.06] transition-transform duration-300 lg:translate-x-0",
         sidebarOpen ? "translate-x-0" : "-translate-x-full"
       )}>
-        <div className="flex items-center gap-2.5 px-5 h-16 border-b border-white/10 shrink-0">
+        <div className="flex items-center gap-3 px-5 h-16 border-b border-white/10 shrink-0">
           <span className="w-9 h-9 rounded-[10px] bg-cream-500 text-pine-950 flex items-center justify-center shadow-md shadow-pine-950/50"><Milk size={18} /></span>
           <div className="min-w-0">
-            <p className="font-display font-bold text-[15px] leading-none text-white">ShopKhata</p>
-            <p className="text-[10.5px] text-pine-300 truncate mt-0.5">{db.settings.shopName}</p>
+            <p className="font-display font-bold text-[15px] leading-none text-white tracking-tight">ShopKhata</p>
+            <p className="text-[11px] text-pine-300 truncate mt-0.5">{db.settings.shopName}</p>
           </div>
           <button className="ml-auto lg:hidden p-1.5 text-pine-300 hover:text-white" onClick={() => setSidebar(false)}><X size={16} /></button>
         </div>
-        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-4">
+
+        <nav className="flex-1 overflow-y-auto py-3.5 px-3 space-y-4">
           {GROUPS.map((g) => {
             const items = visible(g);
             if (!items.length) return null;
             return (
               <div key={g.title}>
-                <p className="px-2.5 text-[10px] font-bold uppercase tracking-[.14em] text-pine-400 mb-1.5">{g.title}</p>
+                <p className="px-2.5 text-[10px] font-bold uppercase tracking-[.14em] text-pine-400/90 mb-1.5">{g.title}</p>
                 <div className="space-y-0.5">
                   {items.map((it) => {
                     const active = it.label === "Access Requests"
                       ? route === "customers" && params.tab === "requests"
                       : (route === it.route && params.tab !== "requests") || (it.route === "customers" && route === "customer" && it.label === "All Customers");
+                    const count = badgeCount(it.label);
                     return (
                       <button key={it.label} onClick={() => nav(it.route, it.route === "customers" && it.label === "Access Requests" ? { tab: "requests" } : {})}
-                        className={cx("w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] text-[13px] font-medium transition-all",
-                          active ? "bg-white/12 text-white shadow-sm" : "text-pine-200 hover:bg-white/6 hover:text-white")}>
-                        <it.icon size={15} className={active ? "text-cream-400" : ""} />
-                        {it.label}
-                        {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-cream-400" />}
+                        className={cx(
+                          "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] text-[13px] font-medium transition-all",
+                          active ? "bg-white/12 text-white shadow-xs font-semibold" : "text-pine-200/90 hover:bg-white/[0.06] hover:text-white"
+                        )}>
+                        <it.icon size={15} className={active ? "text-cream-400" : "text-pine-300/80"} />
+                        <span className="truncate">{it.label}</span>
+                        {count > 0 && (
+                          <span className={cx("ml-auto text-[10px] px-1.5 py-px rounded-full font-bold num", active ? "bg-cream-400 text-pine-950" : "bg-bad-500/90 text-white")}>
+                            {count}
+                          </span>
+                        )}
+                        {active && count === 0 && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-cream-400" />}
                       </button>
                     );
                   })}
@@ -215,40 +299,59 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="p-3 border-t border-white/10 shrink-0">
-          <div className="flex items-center gap-2.5 px-2 py-1.5">
+
+        <div className="p-3 border-t border-white/10 shrink-0 space-y-2">
+          {can(role, "cash.manage") && (
+            <button
+              onClick={() => nav("cashbook")}
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-[11px] transition-colors"
+            >
+              <span className="text-pine-300">Today's register</span>
+              <span className={cx("font-semibold flex items-center gap-1", todayCashClosed ? "text-emerald-300" : "text-cream-400")}>
+                <span className={cx("w-1.5 h-1.5 rounded-full", todayCashClosed ? "bg-emerald-400" : "bg-cream-400 pulse-dot")} />
+                {todayCashClosed ? "Closed" : "Open"}
+              </span>
+            </button>
+          )}
+          <div className="flex items-center gap-2.5 px-2 py-1">
             <Avatar name={user?.name ?? "?"} size={32} tone="cream" />
             <div className="min-w-0 flex-1">
               <p className="text-[12.5px] font-semibold text-white truncate">{user?.name}</p>
               <p className="text-[10.5px] text-pine-300 capitalize">{role === "milkstaff" ? "Milk / Data entry" : role}</p>
             </div>
-            <button onClick={logout} title="Sign out" className="p-1.5 rounded-lg text-pine-300 hover:text-white hover:bg-white/10 transition-colors"><LogOut size={15} /></button>
+            <button onClick={logout} title="Sign out" aria-label="Sign out" className="p-1.5 rounded-lg text-pine-300 hover:text-white hover:bg-white/10 transition-colors"><LogOut size={15} /></button>
           </div>
         </div>
       </aside>
-      {sidebarOpen && <div className="fixed inset-0 z-30 bg-pine-950/50 lg:hidden anim-fade" onClick={() => setSidebar(false)} />}
+      {sidebarOpen && <div className="fixed inset-0 z-30 bg-pine-950/55 backdrop-blur-[1px] lg:hidden anim-fade" onClick={() => setSidebar(false)} />}
 
       {/* main */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 h-16 flex items-center gap-3 px-4 sm:px-6 bg-paper/85 dark:bg-dpaper/85 backdrop-blur border-b border-line dark:border-dline">
-          <button className="lg:hidden p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2" onClick={() => setSidebar(true)}><Menu size={18} /></button>
-          <div className="lg:hidden font-display font-semibold text-sm truncate">{activeLabel ?? "ShopKhata"}</div>
-          <div className="hidden lg:block text-[13px] text-mute dark:text-dmute">
+        <header className="sticky top-0 z-20 h-16 flex items-center gap-3 px-4 sm:px-6 bg-paper/85 dark:bg-dpaper/85 backdrop-blur-md border-b border-line dark:border-dline">
+          <button className="lg:hidden p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2" aria-label="Open menu" onClick={() => setSidebar(true)}><Menu size={18} /></button>
+          <div className="lg:hidden font-display font-bold text-sm truncate">{activeLabel}</div>
+          <div className="hidden lg:flex items-center gap-2 text-[13px] text-mute dark:text-dmute">
             <span className="text-ink dark:text-dink font-semibold">{activeLabel}</span>
-            <span className="mx-1.5">/</span>{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+            <span className="text-line dark:text-dline">/</span>
+            <span>{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
           </div>
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-2">
             <GlobalSearch />
+            {can(role, "payments.record") && (
+              <Btn size="sm" variant="soft" className="hidden sm:inline-flex" onClick={() => nav("sales", { tab: "payments" })}>
+                <Plus size={14} /> Quick payment
+              </Btn>
+            )}
             <NotifBell />
-            <button onClick={toggleTheme} className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors" title="Toggle dark mode">
+            <button onClick={toggleTheme} aria-label="Toggle dark mode" className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors" title="Toggle dark mode">
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
             </button>
           </div>
         </header>
-        <main className="flex-1 px-4 sm:px-6 py-5 max-w-[1400px] w-full mx-auto">{children}</main>
-        <footer className="px-6 py-4 text-[11px] text-mute dark:text-dmute border-t border-line dark:border-dline flex flex-wrap gap-2 items-center justify-between">
+        <main className="flex-1 px-4 sm:px-6 py-6 max-w-[1400px] w-full mx-auto">{children}</main>
+        <footer className="px-6 py-4 text-[11px] text-mute dark:text-dmute border-t border-line dark:border-dline flex flex-wrap gap-2 items-center justify-between bg-card/40 dark:bg-dcard/30">
           <span className="flex items-center gap-1.5"><Store size={12} /> {db.settings.shopName} · {db.settings.address}</span>
-          <span className="flex items-center gap-1.5"><IndianRupee size={11} /> All amounts in INR · data backed up locally, export anytime from Settings</span>
+          <span className="flex items-center gap-1.5"><IndianRupee size={11} /> All amounts in INR · Export backups anytime from Settings</span>
         </footer>
       </div>
       <Toasts />

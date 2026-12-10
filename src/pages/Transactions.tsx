@@ -118,7 +118,7 @@ function PaymentModal({ open, onClose, presetCustomer }: { open: boolean; onClos
             {db.customers.filter((x) => x.active || customerBalance(db, x.id) !== 0).map((x) => <option key={x.id} value={x.id}>{x.name} · pending {inr(customerBalance(db, x.id))}</option>)}
           </select>
         </Field>
-        <Field label="Amount (₹)" hint={c ? (f.amount >= bal && bal > 0 ? "Full settlement 🎉" : `Pending is ${inr(bal)} — partial payments allowed`) : undefined}>
+        <Field label="Amount (₹)" hint={c ? (f.amount >= bal && bal > 0 ? "Full settlement" : `Pending is ${inr(bal)} — partial payments allowed`) : undefined}>
           <input type="number" className="inp" value={f.amount} onChange={(e) => setF({ ...f, amount: +e.target.value || 0 })} />
         </Field>
         <Field label="Date"><input type="date" className="inp" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>

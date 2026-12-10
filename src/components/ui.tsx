@@ -8,19 +8,19 @@ export const cx = (...parts: (string | false | null | undefined)[]) => parts.fil
 /* ---------------- buttons ---------------- */
 type BtnVariant = "primary" | "soft" | "outline" | "ghost" | "danger" | "cream" | "warn";
 const btnStyles: Record<BtnVariant, string> = {
-  primary: "bg-pine-600 text-white hover:bg-pine-700 active:scale-[.98] shadow-sm shadow-pine-900/20",
-  soft: "bg-pine-100 text-pine-800 hover:bg-pine-200 active:scale-[.98] dark:bg-pine-900/40 dark:text-pine-200 dark:hover:bg-pine-900/60",
-  outline: "border border-line bg-card hover:bg-pine-50 active:scale-[.98] dark:bg-dcard dark:border-dline dark:hover:bg-pine-900/20",
-  ghost: "hover:bg-pine-50 active:scale-[.98] dark:hover:bg-dcard2",
-  danger: "bg-bad-500 text-white hover:bg-bad-600 active:scale-[.98]",
+  primary: "bg-pine-600 text-white hover:bg-pine-700 active:scale-[.98] shadow-sm shadow-pine-900/15",
+  soft: "bg-pine-100 text-pine-800 hover:bg-pine-200 active:scale-[.98] dark:bg-pine-900/45 dark:text-pine-200 dark:hover:bg-pine-900/70",
+  outline: "border border-line bg-card text-ink hover:bg-pine-50 hover:border-pine-300 active:scale-[.98] dark:bg-dcard dark:text-dink dark:border-dline dark:hover:bg-dcard2 dark:hover:border-pine-700",
+  ghost: "text-inksoft hover:bg-pine-50 hover:text-ink active:scale-[.98] dark:text-dmute dark:hover:bg-dcard2 dark:hover:text-dink",
+  danger: "bg-bad-500 text-white hover:bg-bad-600 active:scale-[.98] shadow-sm shadow-bad-600/15",
   warn: "bg-warn-500 text-white hover:bg-warn-600 active:scale-[.98]",
   cream: "bg-cream-500 text-pine-950 hover:bg-cream-400 active:scale-[.98] shadow-sm",
 };
 export function Btn({ variant = "primary", size = "md", className, children, ...rest }:
   React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: "xs" | "sm" | "md" }) {
-  const sz = size === "xs" ? "px-2.5 py-1 text-xs rounded-lg gap-1" : size === "sm" ? "px-3 py-1.5 text-[13px] rounded-lg gap-1.5" : "px-4 py-2 text-sm rounded-[10px] gap-2";
+  const sz = size === "xs" ? "px-2.5 py-1 text-xs rounded-lg gap-1" : size === "sm" ? "px-3 py-1.5 text-[12.5px] rounded-[9px] gap-1.5" : "px-4 py-2 text-[13.5px] rounded-[10px] gap-2";
   return (
-    <button className={cx("inline-flex items-center justify-center font-semibold transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap", sz, btnStyles[variant], className)} {...rest}>
+    <button className={cx("inline-flex items-center justify-center font-semibold transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap", sz, btnStyles[variant], className)} {...rest}>
       {children}
     </button>
   );
@@ -29,13 +29,13 @@ export function Btn({ variant = "primary", size = "md", className, children, ...
 /* ---------------- badges ---------------- */
 type Tone = "ok" | "bad" | "warn" | "info" | "neutral" | "pine" | "cream";
 const tones: Record<Tone, string> = {
-  ok: "bg-ok-100 text-ok-600 dark:bg-ok-500/15 dark:text-emerald-300",
-  bad: "bg-bad-100 text-bad-600 dark:bg-bad-500/15 dark:text-red-300",
-  warn: "bg-warn-100 text-warn-600 dark:bg-warn-500/15 dark:text-amber-300",
-  info: "bg-info-100 text-info-600 dark:bg-info-500/15 dark:text-sky-300",
-  neutral: "bg-ink/8 text-inksoft dark:bg-dink/10 dark:text-dmute",
-  pine: "bg-pine-100 text-pine-700 dark:bg-pine-900/40 dark:text-pine-200",
-  cream: "bg-cream-100 text-cream-700 dark:bg-cream-500/15 dark:text-cream-400",
+  ok: "bg-ok-100/90 text-ok-600 ring-1 ring-inset ring-ok-500/20 dark:bg-ok-500/15 dark:text-emerald-300 dark:ring-emerald-400/20",
+  bad: "bg-bad-100/90 text-bad-600 ring-1 ring-inset ring-bad-500/20 dark:bg-bad-500/15 dark:text-red-300 dark:ring-red-400/20",
+  warn: "bg-warn-100/90 text-warn-600 ring-1 ring-inset ring-warn-500/20 dark:bg-warn-500/15 dark:text-amber-300 dark:ring-amber-400/20",
+  info: "bg-info-100/90 text-info-600 ring-1 ring-inset ring-info-500/20 dark:bg-info-500/15 dark:text-sky-300 dark:ring-sky-400/20",
+  neutral: "bg-ink/[0.05] text-inksoft ring-1 ring-inset ring-ink/10 dark:bg-dink/[0.08] dark:text-dmute dark:ring-white/10",
+  pine: "bg-pine-100/90 text-pine-700 ring-1 ring-inset ring-pine-500/20 dark:bg-pine-900/45 dark:text-pine-200 dark:ring-pine-400/20",
+  cream: "bg-cream-100/90 text-cream-700 ring-1 ring-inset ring-cream-500/25 dark:bg-cream-500/15 dark:text-cream-400 dark:ring-cream-400/20",
 };
 export function Badge({ tone = "neutral", className, children }: { tone?: Tone; className?: string; children: React.ReactNode }) {
   return <span className={cx("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide", tones[tone], className)}>{children}</span>;
@@ -71,14 +71,22 @@ export function StatCard({ label, value, icon: Icon, tone = "pine", sub, onClick
   label: string; value: React.ReactNode; icon: any; tone?: Tone; sub?: React.ReactNode; onClick?: () => void; delay?: number;
 }) {
   return (
-    <button onClick={onClick} className={cx("card card-hover text-left p-3.5 sm:p-4 relative overflow-hidden group", onClick ? "" : "cursor-default")} style={delay ? { animationDelay: `${delay}ms` } : undefined}>
-      <span className={cx("absolute inset-x-0 top-0 h-[3px]", tone === "bad" ? "bg-bad-500" : tone === "warn" ? "bg-warn-500" : tone === "info" ? "bg-info-500" : tone === "cream" ? "bg-cream-500" : tone === "ok" ? "bg-ok-500" : "bg-pine-500")} />
-      <div className="flex items-start justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-[.08em] text-mute dark:text-dmute">{label}</span>
-        <span className={cx("p-1.5 rounded-lg -mt-1 -mr-1 transition-transform group-hover:scale-110", tones[tone])}><Icon size={14} /></span>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cx(
+        "card card-hover text-left p-4 relative overflow-hidden group flex flex-col justify-between",
+        onClick ? "cursor-pointer" : "cursor-default"
+      )}
+      style={delay ? { animationDelay: `${delay}ms` } : undefined}
+    >
+      <span className={cx("absolute inset-x-0 top-0 h-[2.5px] opacity-85", tone === "bad" ? "bg-bad-500" : tone === "warn" ? "bg-warn-500" : tone === "info" ? "bg-info-500" : tone === "cream" ? "bg-cream-500" : tone === "ok" ? "bg-ok-500" : tone === "neutral" ? "bg-mute/50" : "bg-pine-500")} />
+      <div className="flex items-start justify-between gap-2 w-full">
+        <span className="text-[11px] font-semibold uppercase tracking-[.07em] text-mute dark:text-dmute leading-snug">{label}</span>
+        <span className={cx("p-1.5 rounded-[9px] -mt-0.5 -mr-0.5 transition-transform duration-150 group-hover:scale-105 shrink-0", tones[tone])}><Icon size={14} /></span>
       </div>
-      <div className="num font-display font-bold text-lg sm:text-[22px] leading-tight mt-1.5">{value}</div>
-      {sub && <div className="text-[11px] text-mute dark:text-dmute mt-1">{sub}</div>}
+      <div className="num font-display font-bold text-[20px] sm:text-[23px] leading-tight mt-2 tracking-tight text-ink dark:text-dink">{value}</div>
+      {sub && <div className="text-[11.5px] text-mute dark:text-dmute mt-1.5 leading-snug truncate w-full">{sub}</div>}
     </button>
   );
 }
@@ -115,15 +123,15 @@ export function Modal({ open, onClose, title, sub, children, wide, printable }: 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
-      <div className="absolute inset-0 bg-pine-950/55 backdrop-blur-[2px] anim-fade no-print" onClick={onClose} />
-      <div className={cx("relative card anim-pop w-full max-h-[92vh] sm:max-h-[86vh] flex flex-col rounded-b-none sm:rounded-b-[14px]", wide ? "sm:max-w-3xl" : "sm:max-w-lg", printable && "print-area")}>
-        <div className="flex items-start justify-between px-5 pt-4 pb-3 border-b border-line dark:border-dline no-print">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+      <div className="absolute inset-0 bg-pine-950/60 backdrop-blur-[3px] anim-fade no-print" onClick={onClose} />
+      <div className={cx("relative card anim-pop w-full max-h-[92vh] sm:max-h-[86vh] flex flex-col rounded-b-none sm:rounded-b-[14px] shadow-2xl", wide ? "sm:max-w-3xl" : "sm:max-w-lg", printable && "print-area")}>
+        <div className="flex items-start justify-between px-5 pt-4 pb-3.5 border-b border-line dark:border-dline no-print">
           <div>
-            <h3 className="font-display font-semibold text-[16px]">{title}</h3>
+            <h3 className="font-display font-bold text-[16px] tracking-tight">{title}</h3>
             {sub && <p className="text-xs text-mute dark:text-dmute mt-0.5">{sub}</p>}
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 text-mute"><X size={16} /></button>
+          <button onClick={onClose} aria-label="Close modal" className="p-1.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 text-mute hover:text-ink dark:hover:text-dink transition-colors"><X size={16} /></button>
         </div>
         <div className="overflow-y-auto px-5 py-4 grow">{children}</div>
       </div>
@@ -148,14 +156,14 @@ export function Confirm({ open, onClose, onYes, title, sub, yesLabel = "Yes, con
 /* ---------------- tabs / segmented ---------------- */
 export function Tabs({ tabs, active, onChange }: { tabs: { id: string; label: string; icon?: any; badge?: number }[]; active: string; onChange: (id: string) => void }) {
   return (
-    <div className="flex gap-1 overflow-x-auto pb-1 -mx-1 px-1">
+    <div className="inline-flex max-w-full overflow-x-auto bg-card/80 dark:bg-dcard/80 border border-line dark:border-dline p-1 rounded-[12px] gap-1 shadow-xs">
       {tabs.map((t) => (
         <button key={t.id} onClick={() => onChange(t.id)}
-          className={cx("flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-[13px] font-semibold whitespace-nowrap transition-all",
-            active === t.id ? "bg-pine-700 text-white shadow-sm" : "text-inksoft dark:text-dmute hover:bg-pine-100 dark:hover:bg-dcard2")}>
-          {t.icon && <t.icon size={14} />}
+          className={cx("flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-[12.5px] font-semibold whitespace-nowrap transition-all cursor-pointer",
+            active === t.id ? "bg-pine-700 text-white shadow-xs" : "text-inksoft dark:text-dmute hover:bg-pine-50 hover:text-ink dark:hover:bg-dcard2 dark:hover:text-dink")}>
+          {t.icon && <t.icon size={13.5} />}
           {t.label}
-          {!!t.badge && <span className={cx("text-[10px] px-1.5 py-px rounded-full font-bold", active === t.id ? "bg-white/20" : "bg-bad-500 text-white")}>{t.badge}</span>}
+          {!!t.badge && <span className={cx("text-[10px] px-1.5 py-px rounded-full font-bold num", active === t.id ? "bg-white/20 text-white" : "bg-bad-500 text-white")}>{t.badge}</span>}
         </button>
       ))}
     </div>

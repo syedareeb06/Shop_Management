@@ -78,7 +78,7 @@ export function WhatsAppPage() {
                     <MessageCircle size={11} /> {c.name.split(" ")[0]} · {inr(bal)}
                   </button>
                 ))}
-                {owing.length === 0 && <p className="text-xs text-mute">No pending customers — nothing to remind! 🎉</p>}
+                {owing.length === 0 && <p className="text-xs text-mute">No pending customers — all accounts are settled.</p>}
               </div>
             </div>
           </div>
