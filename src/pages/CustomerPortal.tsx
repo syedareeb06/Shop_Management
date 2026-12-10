@@ -85,7 +85,7 @@ export default function CustomerPortal() {
             </div>
             <p className={cx("num font-display font-bold text-[40px] sm:text-[44px] leading-tight mt-1.5", data.balance > 0 ? "text-cream-400" : "text-emerald-300")}>{inr(data.balance)}</p>
             <p className="text-[12.5px] text-pine-200 mt-1">
-              {data.balance > 0 ? `Payable at ${db.settings.shopName} or via UPI (${db.settings.mobile})` : "All dues are cleared. Thank you for your continued business."}
+              {data.balance > 0 ? `Payable at ${db.settings.shopName}${db.settings.mobile ? ` or via UPI (${db.settings.mobile})` : ""}` : "All dues are cleared. Thank you for your continued business."}
             </p>
             <div className="flex flex-wrap gap-2 mt-4">
               {data.balance > 0 && (

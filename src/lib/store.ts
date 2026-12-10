@@ -661,7 +661,7 @@ export const useApp = create<AppState>()(
         resetDemo: () => {
           if (!guard("settings.manage")) return;
           set({ db: buildSeed() });
-          get().toast("Demo data has been reset", "info");
+          get().toast("Shop data cleared — starting fresh", "info");
         },
         log,
       };

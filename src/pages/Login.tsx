@@ -1,19 +1,11 @@
 import { useState } from "react";
 import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users, Loader2 } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
-import { Btn, Field, Badge } from "../components/ui";
+import { Btn, Field } from "../components/ui";
 import FluxLines from "../components/FluxLines";
 import CrystalizedBall from "../components/reactbits/CrystalizedBall";
 import { inr } from "../lib/format";
 import { salesOn, customerBalance, todayISO, monthNow, monthLabel } from "../lib/calc";
-
-const DEMO = [
-  { label: "Owner", role: "Full access", u: "admin", p: "admin123" },
-  { label: "Manager", role: "Operations", u: "manager", p: "manager123" },
-  { label: "Cashier", role: "Billing & POS", u: "cashier", p: "cashier123" },
-  { label: "Milk Staff", role: "Daily sheet", u: "milk", p: "milk123" },
-  { label: "Customer", role: "Read-only", u: "9822012345", p: "ahmed123" },
-];
 
 export default function Login() {
   const db = useDb();
@@ -160,7 +152,7 @@ export default function Login() {
               <Field label="Username or mobile number">
                 <div className="relative">
                   <UserRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-                  <input className="inp pl-9" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. admin or 9822012345" autoFocus />
+                  <input className="inp pl-9" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. admin or customer mobile" autoFocus />
                 </div>
               </Field>
               <Field label="Password">
@@ -187,31 +179,15 @@ export default function Login() {
               </Btn>
             </form>
 
-            <div className="mt-5 pt-4 border-t border-line dark:border-dline">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-mute dark:text-dmute">Quick Demo Accounts</span>
-                <Badge tone="neutral">1-click fill</Badge>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                {DEMO.map((d) => {
-                  const active = username === d.u && password === d.p;
-                  return (
-                    <button
-                      type="button"
-                      key={d.u}
-                      onClick={() => { setUsername(d.u); setPassword(d.p); setErr(null); }}
-                      className={`text-left px-2.5 py-1.5 rounded-[9px] border transition-all cursor-pointer ${
-                        active
-                          ? "border-pine-500 bg-pine-50 dark:bg-pine-900/35 dark:border-pine-500"
-                          : "border-line dark:border-dline hover:border-pine-300 hover:bg-pine-50/50 dark:hover:bg-dcard2"
-                      }`}
-                    >
-                      <span className="block text-[11.5px] font-semibold text-ink dark:text-dink leading-tight">{d.label}</span>
-                      <span className="block text-[10px] text-mute dark:text-dmute mt-0.5">{d.role}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="mt-5 pt-4 border-t border-line dark:border-dline flex items-center justify-between gap-2 text-[11.5px] text-mute dark:text-dmute">
+              <span>Owner default: <code className="font-mono text-ink dark:text-dink">admin</code> / <code className="font-mono text-ink dark:text-dink">admin123</code></span>
+              <button
+                type="button"
+                onClick={() => { setUsername("admin"); setPassword("admin123"); setErr(null); }}
+                className="text-[11.5px] font-semibold text-pine-700 dark:text-pine-300 hover:underline shrink-0 cursor-pointer"
+              >
+                Fill owner
+              </button>
             </div>
           </div>
 

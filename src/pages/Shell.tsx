@@ -369,7 +369,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </header>
         <main className="flex-1 px-4 sm:px-6 py-6 max-w-[1400px] w-full mx-auto">{children}</main>
         <footer className="px-6 py-4 text-[11px] text-mute dark:text-dmute border-t border-line dark:border-dline flex flex-wrap gap-2 items-center justify-between bg-card/40 dark:bg-dcard/30">
-          <span className="flex items-center gap-1.5"><Store size={12} /> {db.settings.shopName} · {db.settings.address}</span>
+          <span className="flex items-center gap-1.5"><Store size={12} /> {db.settings.shopName}{db.settings.address ? ` · ${db.settings.address}` : ""}</span>
           <span className="flex items-center gap-1.5"><IndianRupee size={11} /> All amounts in INR · Export backups anytime from Settings</span>
         </footer>
       </div>

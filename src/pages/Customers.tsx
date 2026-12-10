@@ -16,7 +16,7 @@ function CustomerForm({ open, onClose, editing }: { open: boolean; onClose: () =
   return (
     <Modal open={open} onClose={onClose} title={editing ? `Edit ${editing.name}` : "Add new customer"} sub={editing ? editing.code : "A customer code will be assigned automatically"}>
       <div className="grid sm:grid-cols-2 gap-3.5">
-        <Field label="Full name" className="sm:col-span-2"><input className="inp" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Ahmed Khan" autoFocus /></Field>
+        <Field label="Full name" className="sm:col-span-2"><input className="inp" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Customer full name" autoFocus /></Field>
         <Field label="Mobile number"><input className="inp" value={f.mobile} onChange={(e) => setF({ ...f, mobile: e.target.value.replace(/\D/g, "").slice(0, 10) })} placeholder="10-digit mobile" /></Field>
         <Field label="Address"><input className="inp" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
         <Field label="Opening balance (₹)" hint="Carried over from the old paper khata"><input type="number" className="inp" value={f.openingBalance} onChange={(e) => setF({ ...f, openingBalance: +e.target.value || 0 })} /></Field>

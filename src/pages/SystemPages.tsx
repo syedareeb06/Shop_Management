@@ -242,9 +242,9 @@ export function ExcelPage() {
   };
 
   const downloadTemplate = () => {
-    if (impType === "customers") exportXLSX("template-customers", [{ name: "Customers", rows: [{ Name: "Salim Shaikh", Mobile: "9822011223", Address: "Ganesh Peth", "Opening Balance": 0, "Default Milk Qty": 1 }] }]);
+    if (impType === "customers") exportXLSX("template-customers", [{ name: "Customers", rows: [{ Name: "Customer Name", Mobile: "9800000000", Address: "Address", "Opening Balance": 0, "Default Milk Qty": 1 }] }]);
     if (impType === "products") exportXLSX("template-products", [{ name: "Products", rows: [{ Name: "Ghee (Desi)", Unit: "kg", Price: 650, "Cost Price": 560, Stock: 10, "Min Stock": 3, Category: "Dairy & Eggs" }] }]);
-    if (impType === "milk") exportXLSX("template-milk", [{ name: "Milk", rows: [{ Customer: db.customers[0]?.name ?? "Ahmed Khan", Date: todayISO(), Qty: 1 }] }]);
+    if (impType === "milk") exportXLSX("template-milk", [{ name: "Milk", rows: [{ Customer: db.customers[0]?.name ?? "Customer Name", Date: todayISO(), Qty: 1 }] }]);
   };
 
   return (
@@ -410,7 +410,7 @@ export function SettingsPage() {
                 e.target.value = "";
               }} />
               <Btn variant="outline" onClick={() => restoreRef.current?.click()}><Upload size={14} /> Restore backup</Btn>
-              <Btn variant="danger" onClick={() => setResetOpen(true)}><RotateCcw size={14} /> Reset demo data</Btn>
+              <Btn variant="danger" onClick={() => setResetOpen(true)}><RotateCcw size={14} /> Reset shop data</Btn>
             </div>
             <p className="px-4 pb-4 -mt-2 text-[11.5px] text-mute leading-relaxed">Cloud sync stores a private copy of everything in your Supabase project. Keep downloading a backup file now and then as well.</p>
           </Card>
@@ -453,9 +453,9 @@ export function SettingsPage() {
           )}
         </div>
       </div>
-      <Confirm open={resetOpen} onClose={() => setResetOpen(false)} danger yesLabel="Yes, reset everything"
-        title="Reset to fresh demo data?"
-        sub="All current records (customers, milk, payments, bills…) will be replaced by the original demo dataset. Download a backup first if needed."
+      <Confirm open={resetOpen} onClose={() => setResetOpen(false)} danger yesLabel="Yes, clear everything"
+        title="Reset all shop data?"
+        sub="All current records (customers, milk entries, sales, payments, staff, suppliers, expenses and bills) will be cleared to start fresh. Download a backup first if needed."
         onYes={resetDemo} />
     </div>
   );
