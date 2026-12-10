@@ -6,6 +6,8 @@ import {
   summarize, fetchRemoteSummary, type DbSummary, type SyncState,
 } from "../lib/cloud";
 import { Btn, Card, CardHead, Field, cx } from "./ui";
+import ElectricBorder from "./reactbits/ElectricBorder";
+import Magnet from "./reactbits/Magnet";
 
 const LABEL: Record<SyncState, string> = {
   idle: "Connected",
@@ -35,7 +37,8 @@ export function CloudGate({ connecting }: { connecting: boolean }) {
 
   return (
     <div className="min-h-screen ambient flex items-center justify-center p-5">
-      <div className="card w-full max-w-sm p-6 anim-rise">
+      <ElectricBorder color="#1f7350" glowColor="#e0a93e" intensity={0.7} chaos={0.45} speed={0.8} borderRadius={16} className="w-full max-w-sm">
+      <div className="card w-full p-6 anim-rise">
         <div className="flex items-center gap-3 mb-5">
           <span className="w-10 h-10 rounded-xl bg-pine-600 text-white flex items-center justify-center"><Milk size={20} /></span>
           <div>
@@ -55,13 +58,16 @@ export function CloudGate({ connecting }: { connecting: boolean }) {
               <input className="inp" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </Field>
             {err && <p className="text-xs text-bad-600 font-medium">{err}</p>}
-            <Btn type="submit" className="w-full justify-center" disabled={busy}>{busy ? "Signing in…" : "Connect"}</Btn>
+            <Magnet style={{ display: "block", width: "100%" }} innerClassName="w-full" padding={30} magnetStrength={0.22}>
+              <Btn type="submit" className="w-full justify-center" disabled={busy}>{busy ? "Signing in…" : "Connect"}</Btn>
+            </Magnet>
             <p className="text-[11.5px] text-mute dark:text-dmute leading-relaxed">
               This is the shop's Supabase account (created once in Supabase → Authentication → Users), not a ShopKhata staff login. After connecting, the usual login appears.
             </p>
           </form>
         )}
       </div>
+      </ElectricBorder>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { X, ChevronLeft, ChevronRight, Search, Inbox } from "lucide-react";
 import { useApp } from "../lib/store";
 import { monthLabel } from "../lib/calc";
-import RubberSegment from "./reactbits/RubberSegment";
+import GooeyNav from "./reactbits/GooeyNav";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -158,10 +158,10 @@ export function Confirm({ open, onClose, onYes, title, sub, yesLabel = "Yes, con
 export function Tabs({ tabs, active, onChange }: { tabs: { id: string; label: string; icon?: any; badge?: number }[]; active: string; onChange: (id: string) => void }) {
   const theme = useApp((s) => s.theme);
   const dark = theme === "dark";
+  const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === active));
   return (
-    <RubberSegment
+    <GooeyNav
       items={tabs.map((t) => ({
-        value: t.id,
         icon: t.icon ? <t.icon size={13.5} /> : undefined,
         label: (
           <span className="inline-flex items-center gap-1.5">
@@ -174,17 +174,17 @@ export function Tabs({ tabs, active, onChange }: { tabs: { id: string; label: st
           </span>
         ),
       }))}
-      value={active}
-      onChange={(val) => onChange(val)}
-      equalSlots={false}
-      size="md"
-      radius={12}
-      inset={4}
-      trackColor={dark ? "#16211b" : "#e8eee9"}
-      thumbColor={dark ? "#1f7350" : "#0b4a31"}
-      textColor={dark ? "#9eb3a7" : "#43564a"}
+      activeIndex={activeIndex}
+      onChange={(idx) => {
+        const target = tabs[idx];
+        if (target) onChange(target.id);
+      }}
+      color="#131389"
       activeTextColor="#ffffff"
-      className="border border-line dark:border-dline shadow-xs"
+      theme={dark ? "dark" : "light"}
+      size="sm"
+      frame
+      className="border border-line dark:border-dline rounded-full"
     />
   );
 }

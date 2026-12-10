@@ -1,9 +1,13 @@
 import { useState } from "react";
-import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users, Loader2 } from "lucide-react";
+import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users, Loader2, Truck, MessageCircle, Wallet } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { Btn, Field } from "../components/ui";
 import FluxLines from "../components/FluxLines";
 import CrystalizedBall from "../components/reactbits/CrystalizedBall";
+import GhostCursor from "../components/reactbits/GhostCursor";
+import RotatingText from "../components/reactbits/RotatingText";
+import CardSwap, { Card as SwapCard } from "../components/reactbits/CardSwap";
+import Magnet from "../components/reactbits/Magnet";
 import { inr } from "../lib/format";
 import { salesOn, customerBalance, todayISO, monthNow, monthLabel } from "../lib/calc";
 
@@ -37,7 +41,7 @@ export default function Login() {
   return (
     <div className="min-h-screen ambient flex">
       {/* brand panel */}
-      <div className="hidden lg:flex flex-col w-[46%] xl:w-[44%] bg-pine-950 text-white relative overflow-hidden p-10 xl:p-14 border-r border-white/10">
+      <div className="hidden lg:flex flex-col w-[46%] xl:w-[44%] bg-pine-950 text-white relative overflow-hidden p-9 xl:p-12 border-r border-white/10">
         <div className="absolute inset-0">
           <FluxLines
             colors={["#051d15", "#1f7350", "#e0a93e"]}
@@ -50,6 +54,7 @@ export default function Login() {
             opacity={0.95}
           />
         </div>
+        <GhostCursor color="#e0a93e" brightness={1.1} trailLength={18} size={34} edgeIntensity={0.4} clickPuff zIndex={1} />
         <div className="absolute inset-0 bg-gradient-to-b from-pine-950/35 via-transparent to-pine-950/65 pointer-events-none" />
         <div className="relative z-10 flex flex-col h-full">
           <div className="flex items-center justify-between gap-3">
@@ -68,36 +73,65 @@ export default function Login() {
             </div>
           </div>
 
-          <div className="mt-12">
-            <h2 className="font-display font-bold text-[34px] xl:text-[40px] leading-[1.08] tracking-tight max-w-md">
-              Your store's complete ledger, <span className="text-cream-400">built for clarity.</span>
+          <div className="mt-8">
+            <h2 className="font-display font-bold text-[32px] xl:text-[38px] leading-[1.12] tracking-tight max-w-md">
+              Your store's complete ledger, built for{" "}
+              <RotatingText
+                texts={["clarity.", "daily milk.", "credit khata.", "instant bills.", "cash tally."]}
+                effect="slide"
+                highlight
+                highlightColor="#e0a93e"
+                rotationInterval={2600}
+                mainClassName="rounded-lg px-2 py-0.5 text-[0.92em] align-baseline"
+              />
             </h2>
-            <p className="text-pine-200/85 text-[14px] mt-4 max-w-md leading-relaxed">
+            <p className="text-pine-200/85 text-[13.5px] mt-3 max-w-md leading-relaxed">
               Manage daily milk sheets, customer credit accounts, monthly invoices, staff payroll, supplier payables, and daily cash reconciliation in one unified workspace.
             </p>
           </div>
 
-          <div className="mt-9 grid grid-cols-2 gap-3.5 max-w-md">
-            <div className="rounded-xl bg-white/[0.06] border border-white/10 p-4 backdrop-blur-xs">
+          <div className="mt-6 grid grid-cols-2 gap-3 max-w-md">
+            <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3.5 backdrop-blur-xs">
               <div className="flex items-center justify-between text-pine-300">
                 <p className="text-[10.5px] font-semibold uppercase tracking-widest">Today's Sales</p>
                 <TrendingUp size={13} className="text-cream-400" />
               </div>
-              <p className="num font-display font-bold text-2xl mt-1.5">{inr(today.total)}</p>
-              <p className="text-[11px] text-pine-300 mt-1">{db.milkEntries.filter((e) => e.date === todayISO() && !e.absent).length} milk · {db.payments.filter((p) => p.date === todayISO()).length} payments</p>
+              <p className="num font-display font-bold text-2xl mt-1">{inr(today.total)}</p>
+              <p className="text-[11px] text-pine-300 mt-0.5">{db.milkEntries.filter((e) => e.date === todayISO() && !e.absent).length} milk · {db.payments.filter((p) => p.date === todayISO()).length} payments</p>
             </div>
-            <div className="rounded-xl bg-white/[0.06] border border-white/10 p-4 backdrop-blur-xs">
+            <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3.5 backdrop-blur-xs">
               <div className="flex items-center justify-between text-pine-300">
                 <p className="text-[10.5px] font-semibold uppercase tracking-widest">{monthLabel(monthNow())}</p>
                 <Users size={13} className="text-emerald-300" />
               </div>
-              <p className="num font-display font-bold text-2xl mt-1.5">{inr(monthSales)}</p>
-              <p className="text-[11px] text-pine-300 mt-1">{db.customers.filter((c) => c.active).length} active accounts</p>
+              <p className="num font-display font-bold text-2xl mt-1">{inr(monthSales)}</p>
+              <p className="text-[11px] text-pine-300 mt-0.5">{db.customers.filter((c) => c.active).length} active accounts</p>
             </div>
           </div>
 
+          <div className="mt-5 max-w-md h-[178px] relative">
+            <CardSwap width={330} height={134} cardDistance={22} verticalDistance={16} depth={70} visibleCards={3} delay={3600} theme="dark" cardRadius={14}>
+              <SwapCard className="p-4 flex flex-col justify-between bg-gradient-to-br from-pine-900 to-pine-950">
+                <div className="flex items-center gap-2 text-cream-400 text-xs font-bold uppercase tracking-wider"><Milk size={14} /> Daily Milk Sheet</div>
+                <p className="text-[13px] text-pine-100 leading-snug">Per-cell rupee amounts, custom customer rate exceptions &amp; 1–2 day back-entry edits.</p>
+              </SwapCard>
+              <SwapCard className="p-4 flex flex-col justify-between bg-gradient-to-br from-pine-900 to-pine-950">
+                <div className="flex items-center gap-2 text-emerald-300 text-xs font-bold uppercase tracking-wider"><Truck size={14} /> Supplier Milk Receipts</div>
+                <p className="text-[13px] text-pine-100 leading-snug">Log daily Fat %, SNF %, Water %, LRF readings &amp; instant supplier payments.</p>
+              </SwapCard>
+              <SwapCard className="p-4 flex flex-col justify-between bg-gradient-to-br from-pine-900 to-pine-950">
+                <div className="flex items-center gap-2 text-sky-300 text-xs font-bold uppercase tracking-wider"><Wallet size={14} /> Cash Box Reconciliation</div>
+                <p className="text-[13px] text-pine-100 leading-snug">Enter manual counter cash &amp; online sales and tally cash left in the box every night.</p>
+              </SwapCard>
+              <SwapCard className="p-4 flex flex-col justify-between bg-gradient-to-br from-pine-900 to-pine-950">
+                <div className="flex items-center gap-2 text-cream-300 text-xs font-bold uppercase tracking-wider"><MessageCircle size={14} /> WhatsApp Checklist</div>
+                <p className="text-[13px] text-pine-100 leading-snug">Tick pending customers and send monthly bills &amp; reminders at once in sequence.</p>
+              </SwapCard>
+            </CardSwap>
+          </div>
+
           {topDue && topDue.b > 0 && (
-            <div className="mt-3.5 max-w-md rounded-xl bg-cream-500/10 border border-cream-500/25 px-4 py-3 flex items-center justify-between">
+            <div className="mt-3 max-w-md rounded-xl bg-cream-500/10 border border-cream-500/25 px-4 py-2.5 flex items-center justify-between">
               <div>
                 <p className="text-[10.5px] font-semibold uppercase tracking-widest text-cream-400">Highest Receivable</p>
                 <p className="font-semibold text-sm mt-0.5">{topDue.c.name}</p>
@@ -106,9 +140,9 @@ export default function Login() {
             </div>
           )}
 
-          <div className="mt-auto pt-10 border-t border-white/10 grid grid-cols-2 gap-3 text-[11.5px] text-pine-300 max-w-md">
+          <div className="mt-auto pt-6 border-t border-white/10 grid grid-cols-2 gap-3 text-[11.5px] text-pine-300 max-w-md">
             <span className="flex items-center gap-1.5"><ShieldCheck size={13} className="text-emerald-400 shrink-0" /> Role-based permissions</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 size={13} className="text-emerald-400 shrink-0" /> Immutable audit trail</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 size={13} className="text-emerald-400 shrink-0" /> Cloud synced ledger</span>
           </div>
         </div>
       </div>
@@ -174,9 +208,11 @@ export default function Login() {
                   {err}
                 </p>
               )}
-              <Btn type="submit" className="w-full !py-2.5" disabled={busy}>
-                {busy ? <><Loader2 size={15} className="animate-spin" /> Verifying credentials…</> : <>Sign in <ArrowRight size={15} /></>}
-              </Btn>
+              <Magnet style={{ display: "block", width: "100%" }} innerClassName="w-full" padding={34} magnetStrength={0.22}>
+                <Btn type="submit" className="w-full !py-2.5" disabled={busy}>
+                  {busy ? <><Loader2 size={15} className="animate-spin" /> Verifying credentials…</> : <>Sign in <ArrowRight size={15} /></>}
+                </Btn>
+              </Magnet>
             </form>
 
             <div className="mt-5 pt-4 border-t border-line dark:border-dline flex items-center justify-between gap-2 text-[11.5px] text-mute dark:text-dmute">

@@ -3,7 +3,8 @@ import { useApp } from "./lib/store";
 import Login from "./pages/Login";
 import Shell from "./pages/Shell";
 import LoadingScreen from "./components/LoadingScreen";
-import SwarmCursor from "./components/reactbits/SwarmCursor";
+import GlowCursor from "./components/reactbits/GlowCursor";
+import ClickSpark from "./components/reactbits/ClickSpark";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
 import CustomerProfile from "./pages/CustomerProfile";
@@ -45,7 +46,7 @@ const ROUTE_ROLES: Record<string, Role[]> = {
 };
 
 export default function App() {
-  const { route, sessionUserId, currentUser, nav } = useApp();
+  const { route, sessionUserId, currentUser, nav, theme } = useApp();
   const user = currentUser();
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const [booting, setBooting] = useState(() => !reduced);
@@ -70,29 +71,18 @@ export default function App() {
     prevUserId.current = sessionUserId;
   }, [sessionUserId, reduced]);
 
-  if (booting) return <><SwarmCursor /><LoadingScreen label="Initializing Bilal Dairy ledger…" /></>;
+  const view = (() => {
+    if (booting) return <LoadingScreen label="Initializing Bilal Dairy ledger…" />;
+    if (cloudPhase === "starting" || cloudPhase === "connecting") return <CloudGate connecting />;
+    if (cloudPhase === "signed-out") return <CloudGate connecting={false} />;
+    if (cloudPhase === "ready" && cloudSync === "conflict") return <ConflictPanel />;
+    if (entering) return <LoadingScreen label="Opening your workspace…" />;
+    if (!sessionUserId || !user) return <Login />;
+    if (user.role === "customer") return <CustomerPortal />;
 
-  // cloud configured but this device isn't connected yet → connect first
-  if (cloudPhase === "starting" || cloudPhase === "connecting") return <><SwarmCursor /><CloudGate connecting /></>;
-  if (cloudPhase === "signed-out") return <><SwarmCursor /><CloudGate connecting={false} /></>;
-  if (cloudPhase === "ready" && cloudSync === "conflict") return <><SwarmCursor /><ConflictPanel /></>;
-
-  if (entering) return <><SwarmCursor /><LoadingScreen label="Opening your workspace…" /></>;
-
-  // not signed in → login (regardless of any stale route)
-  if (!sessionUserId || !user) return <><SwarmCursor /><Login /></>;
-
-  // customers get their isolated read-only portal only
-  if (user.role === "customer") {
-    return <><SwarmCursor /><CustomerPortal /></>;
-  }
-
-  // staff routes — enforce role map
-  const allowed = ROUTE_ROLES[route];
-  if (!allowed || !allowed.includes(user.role)) {
-    return (
-      <>
-        <SwarmCursor />
+    const allowed = ROUTE_ROLES[route];
+    if (!allowed || !allowed.includes(user.role)) {
+      return (
         <Shell>
           <div className="max-w-md mx-auto mt-16">
             <EmptyState
@@ -103,31 +93,57 @@ export default function App() {
             />
           </div>
         </Shell>
-      </>
-    );
-  }
-
-  const page = (() => {
-    switch (route) {
-      case "dashboard": return <Dashboard />;
-      case "customers": return <Customers key={JSON.stringify(useApp.getState().params)} />;
-      case "customer": return <CustomerProfile key={useApp.getState().params.id} />;
-      case "milk": return <MilkPage key={JSON.stringify(useApp.getState().params)} />;
-      case "products": return <Products key={JSON.stringify(useApp.getState().params)} />;
-      case "sales": return <Transactions key={JSON.stringify(useApp.getState().params)} />;
-      case "billing": return <Billing />;
-      case "staff": return <Staff key={JSON.stringify(useApp.getState().params)} />;
-      case "suppliers": return <Suppliers />;
-      case "expenses": return <Expenses />;
-      case "cashbook": return <CashBook />;
-      case "reports": return <Reports key={JSON.stringify(useApp.getState().params)} />;
-      case "whatsapp": return <WhatsAppPage />;
-      case "excel": return <ExcelPage />;
-      case "audit": return <AuditPage />;
-      case "settings": return <SettingsPage />;
-      default: return <Dashboard />;
+      );
     }
+
+    const page = (() => {
+      switch (route) {
+        case "dashboard": return <Dashboard />;
+        case "customers": return <Customers key={JSON.stringify(useApp.getState().params)} />;
+        case "customer": return <CustomerProfile key={useApp.getState().params.id} />;
+        case "milk": return <MilkPage key={JSON.stringify(useApp.getState().params)} />;
+        case "products": return <Products key={JSON.stringify(useApp.getState().params)} />;
+        case "sales": return <Transactions key={JSON.stringify(useApp.getState().params)} />;
+        case "billing": return <Billing />;
+        case "staff": return <Staff key={JSON.stringify(useApp.getState().params)} />;
+        case "suppliers": return <Suppliers />;
+        case "expenses": return <Expenses />;
+        case "cashbook": return <CashBook />;
+        case "reports": return <Reports key={JSON.stringify(useApp.getState().params)} />;
+        case "whatsapp": return <WhatsAppPage />;
+        case "excel": return <ExcelPage />;
+        case "audit": return <AuditPage />;
+        case "settings": return <SettingsPage />;
+        default: return <Dashboard />;
+      }
+    })();
+
+    return <Shell>{page}</Shell>;
   })();
 
-  return <><SwarmCursor /><Shell>{page}</Shell></>;
+  return (
+    <ClickSpark
+      sparkColor={["#1f7350", "#e0a93e", "#34d399"]}
+      sparkCount={10}
+      sparkRadius={22}
+      sparkSize={8}
+      duration={420}
+      layer="front"
+      disabled={reduced}
+      style={{ height: "auto", minHeight: "100vh" }}
+    >
+      <GlowCursor
+        theme={theme}
+        color="#1f7350"
+        secondaryColor="#e0a93e"
+        intensity={0.55}
+        glow={0.85}
+        trailWidth={18}
+        quality="medium"
+        enabled={!reduced}
+        style={{ position: "fixed", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 60 }}
+      />
+      {view}
+    </ClickSpark>
+  );
 }

@@ -4,6 +4,8 @@ import { useApp, useDb } from "../lib/store";
 import { Card, Badge, StatusBadge, MonthNav, Avatar, TableWrap, EmptyState, Toasts, cx } from "../components/ui";
 import { BillModal } from "../components/docmodals";
 import FluxLines from "../components/FluxLines";
+import ElectricBorder from "../components/reactbits/ElectricBorder";
+import AnimatedContent from "../components/reactbits/AnimatedContent";
 import ReflectiveCard from "../components/reactbits/ReflectiveCard";
 import ScrollStack from "../components/reactbits/ScrollStack";
 import AnimatedList from "../components/reactbits/AnimatedList";
@@ -65,8 +67,9 @@ export default function CustomerPortal() {
 
   const tabs = {
     home: (
-      <div className="space-y-4">
-        <div className="card overflow-hidden anim-rise">
+      <AnimatedContent trigger="mount" distance={20} duration={0.5} className="space-y-4">
+        <ElectricBorder color="#1f7350" glowColor="#e0a93e" intensity={0.65} chaos={0.4} speed={0.8} borderRadius={16}>
+        <div className="card overflow-hidden">
           <div className="bg-pine-900 dark:bg-pine-950 text-white p-6 relative overflow-hidden">
             <div className="absolute inset-0">
               <FluxLines
@@ -117,6 +120,7 @@ export default function CustomerPortal() {
             ))}
           </div>
         </div>
+        </ElectricBorder>
 
         <Card>
           <div className="px-4 pt-4 pb-2 flex items-center justify-between">
@@ -140,7 +144,7 @@ export default function CustomerPortal() {
             )}
           </div>
         </Card>
-      </div>
+      </AnimatedContent>
     ),
     milk: (
       <Card>

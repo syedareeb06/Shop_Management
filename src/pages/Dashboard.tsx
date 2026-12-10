@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import {
   Users, UserPlus, Milk, PackageOpen, Wallet, TrendingUp, TrendingDown, IndianRupee, Banknote,
   Smartphone, Landmark, AlertTriangle, Briefcase, Truck, Flame, ShoppingCart, ArrowUpRight,
@@ -10,6 +10,10 @@ import { StatCard, Card, CardHead, Badge, Avatar, Btn } from "../components/ui";
 import { SalesChart, MethodDonut, LitreArea } from "../components/charts";
 import MagicBento from "../components/reactbits/MagicBento";
 import AnimatedList from "../components/reactbits/AnimatedList";
+import AnimatedContent from "../components/reactbits/AnimatedContent";
+import Crosshair from "../components/reactbits/Crosshair";
+import ElectricBorder from "../components/reactbits/ElectricBorder";
+import Magnet from "../components/reactbits/Magnet";
 import { inr, qty, fmtDate } from "../lib/format";
 import {
   todayISO, monthNow, salesOn, salesSeries, methodSplit, outstandingByCustomer,
@@ -21,6 +25,7 @@ export default function Dashboard() {
   const { nav, canDo, currentUser, theme } = useApp();
   const user = currentUser();
   const dark = theme === "dark";
+  const chartRef = useRef<HTMLDivElement>(null);
   const t = todayISO();
   const m = monthNow();
 
@@ -59,24 +64,30 @@ export default function Dashboard() {
         sub={`${monthLabel(m)} · ${activeCustomers} active customer accounts · Live ledger overview`}
       >
         {canDo("milk.view") && (
-          <Btn size="sm" variant="outline" onClick={() => nav("milk")}>
-            <Milk size={14} /> Milk Sheet
-          </Btn>
+          <Magnet padding={22} magnetStrength={0.18}>
+            <Btn size="sm" variant="outline" onClick={() => nav("milk")}>
+              <Milk size={14} /> Milk Sheet
+            </Btn>
+          </Magnet>
         )}
         {canDo("purchases.record") && (
-          <Btn size="sm" variant="soft" onClick={() => nav("sales", { tab: "purchases" })}>
-            <ShoppingCart size={14} /> Add Sale
-          </Btn>
+          <Magnet padding={22} magnetStrength={0.18}>
+            <Btn size="sm" variant="soft" onClick={() => nav("sales", { tab: "purchases" })}>
+              <ShoppingCart size={14} /> Add Sale
+            </Btn>
+          </Magnet>
         )}
         {canDo("payments.record") && (
-          <Btn size="sm" onClick={() => nav("sales", { tab: "payments" })}>
-            <Wallet size={14} /> Record Payment
-          </Btn>
+          <Magnet padding={22} magnetStrength={0.18}>
+            <Btn size="sm" onClick={() => nav("sales", { tab: "payments" })}>
+              <Wallet size={14} /> Record Payment
+            </Btn>
+          </Magnet>
         )}
       </PageHead>
 
       {/* Primary Financial KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 stagger">
+      <AnimatedContent trigger="mount" distance={22} duration={0.5} stagger={0.07} className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <StatCard
           label="Today's sales"
           value={inr(d.today.total)}
@@ -109,10 +120,10 @@ export default function Dashboard() {
           sub={`Gross ${inr(d.monthPnl.gross)} − Opex ${inr(d.monthPnl.opex)}`}
           onClick={() => nav("reports", { tab: "pnl" })}
         />
-      </div>
+      </AnimatedContent>
 
       {/* Operational Health Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3.5">
+      <AnimatedContent trigger="scroll" distance={18} duration={0.5} stagger={0.05} className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3.5">
         <button onClick={() => nav("cashbook")} className="card card-hover px-4 py-3 text-left flex items-center gap-3">
           <span className="p-2 rounded-[10px] bg-info-100 text-info-600 dark:bg-info-500/15 dark:text-sky-300 shrink-0">
             {d.cash.closing ? <Lock size={15} /> : <Banknote size={15} />}
@@ -168,10 +179,10 @@ export default function Dashboard() {
             <p className="text-[11px] text-mute dark:text-dmute truncate">Customer portal access queue</p>
           </div>
         </button>
-      </div>
+      </AnimatedContent>
 
       {/* charts row */}
-      <div className="grid lg:grid-cols-3 gap-4 mt-4">
+      <AnimatedContent trigger="scroll" distance={22} duration={0.55} className="grid lg:grid-cols-3 gap-4 mt-4">
         <Card className="lg:col-span-2">
           <CardHead
             title="Sales vs. Collections (14 Days)"
@@ -184,7 +195,20 @@ export default function Dashboard() {
               </div>
             }
           />
-          <div className="px-3 pb-4"><SalesChart data={d.sales14} /></div>
+          <div ref={chartRef} className="relative px-3 pb-4 overflow-hidden rounded-b-[14px]">
+            <Crosshair
+              containerRef={chartRef}
+              color={dark ? "#34d399" : "#1f7350"}
+              opacity={0.32}
+              thickness={1}
+              lineStyle="dashed"
+              targetEffect="lock"
+              targetSelector=".recharts-wrapper"
+              showCoordinates={false}
+              hideCursor={false}
+            />
+            <SalesChart data={d.sales14} />
+          </div>
         </Card>
         <Card>
           <CardHead title="Payment Mix" sub={monthLabel(m)} right={<span className="num text-xs font-semibold text-mute">{inr(d.monthCollected)}</span>} />
@@ -202,7 +226,7 @@ export default function Dashboard() {
             </div>
           </div>
         </Card>
-      </div>
+      </AnimatedContent>
 
       {/* bottom row */}
       <div className="grid lg:grid-cols-3 gap-4 mt-4">
@@ -327,7 +351,8 @@ export default function Dashboard() {
       </div>
 
       {/* quick secondary links & audit strip */}
-      <Card className="mt-4">
+      <ElectricBorder color={dark ? "#34d399" : "#1f7350"} glowColor="#e0a93e" intensity={0.45} chaos={0.3} speed={0.75} borderRadius={14} className="mt-4">
+      <Card>
         <CardHead
           title="Recent Audit Activity"
           sub="Immutable log of ledger edits, payments, stock adjustments, and system events"
@@ -351,6 +376,7 @@ export default function Dashboard() {
           ))}
         </div>
       </Card>
+      </ElectricBorder>
     </div>
   );
 }
