@@ -28,7 +28,7 @@ export function buildSeed(): DB {
   ];
 
   const users = [
-    { id: "u1", name: "Ramesh Gupta", username: "admin", password: "admin123", role: "owner" as const, active: true, createdAt: m1 + "-01" },
+    { id: "u1", name: "Bilal Ahmed", username: "admin", password: "admin123", role: "owner" as const, active: true, createdAt: m1 + "-01" },
     { id: "u2", name: "Sneha Kulkarni", username: "manager", password: "manager123", role: "manager" as const, active: true, createdAt: m1 + "-01" },
     { id: "u3", name: "Vikas Pawar", username: "cashier", password: "cashier123", role: "cashier" as const, active: true, createdAt: m1 + "-02" },
     { id: "u4", name: "Dinesh More", username: "milk", password: "milk123", role: "milkstaff" as const, active: true, createdAt: m1 + "-02" },
@@ -198,8 +198,8 @@ export function buildSeed(): DB {
     { id: "ar4", name: "Unknown caller", mobile: "9000000000", requestedAt: dm(m1, 18), status: "rejected", decidedAt: dm(m1, 18) },
   ];
   const audit: AuditLog[] = [
-    { id: "al1", at: dm(m1, 16) + " 09:12", user: "Ramesh Gupta", role: "owner", action: "UPDATE", entity: "milk_rate", entityId: "r2", detail: "Default rate ₹58 → ₹60/L from 16th" },
-    { id: "al2", at: dm(m0, 1) + " 10:02", user: "Ramesh Gupta", role: "owner", action: "CREATE", entity: "bill", entityId: `month ${m1}`, detail: "Generated 8 monthly bills" },
+    { id: "al1", at: dm(m1, 16) + " 09:12", user: "Bilal Ahmed", role: "owner", action: "UPDATE", entity: "milk_rate", entityId: "r2", detail: "Default rate ₹58 → ₹60/L from 16th" },
+    { id: "al2", at: dm(m0, 1) + " 10:02", user: "Bilal Ahmed", role: "owner", action: "CREATE", entity: "bill", entityId: `month ${m1}`, detail: "Generated 8 monthly bills" },
     { id: "al3", at: dm(m0, 2) + " 18:40", user: "Vikas Pawar", role: "cashier", action: "CREATE", entity: "payment", entityId: "pay9", detail: "₹2,000 from Rahim Shaikh (UPI)" },
     { id: "al4", at: shiftDate(t, -1) + " 08:05", user: "Dinesh More", role: "milkstaff", action: "UPDATE", entity: "milk_entry", entityId: yesterday, detail: "Morning milk round entered for 8 customers" },
     { id: "al5", at: t + " 09:30", user: "Vikas Pawar", role: "cashier", action: "CREATE", entity: "payment", entityId: "pay12", detail: "₹500 from Ahmed Khan (cash)" },
@@ -209,8 +209,8 @@ export function buildSeed(): DB {
     v: 1,
     users, customers, accessRequests, categories, products,
     priceHistory: [
-      { id: "ph1", productId: "p1", date: dm(m1, 1), oldPrice: 200, newPrice: 220, by: "Ramesh Gupta" },
-      { id: "ph2", productId: "p10", date: dm(m1, 10), oldPrice: 128, newPrice: 135, by: "Ramesh Gupta" },
+      { id: "ph1", productId: "p1", date: dm(m1, 1), oldPrice: 200, newPrice: 220, by: "Bilal Ahmed" },
+      { id: "ph2", productId: "p10", date: dm(m1, 10), oldPrice: 128, newPrice: 135, by: "Bilal Ahmed" },
     ],
     stockMoves: [
       { id: "sm1", productId: "p1", date: dm(m1, 2), type: "in", qty: 15, note: "Sunrise Dry Fruits invoice" },
@@ -223,7 +223,7 @@ export function buildSeed(): DB {
     closings: [],
     audit,
     settings: {
-      shopName: "Gupta Dairy & General Store", ownerName: "Ramesh Gupta", mobile: "9822044556",
+      shopName: "Bilal Dairy & General Store", ownerName: "Bilal Ahmed", mobile: "9822044556",
       address: "Shop 4, Ganesh Peth Main Road, Pune 411002", openingCash: 5000, milkCostPerL: 48, currency: "₹",
     },
   };
@@ -238,7 +238,7 @@ export function buildSeed(): DB {
     db.closings.push({
       id: `cl${back}`, date, opening: dc.opening, cashIn: dc.cashIn, cashOut: dc.cashOut,
       expected: dc.expected, actual: back === 2 ? round2(dc.expected - 50) : dc.expected,
-      note: back === 2 ? "₹50 short — counted twice" : "Tallied", closedBy: "Ramesh Gupta",
+      note: back === 2 ? "₹50 short — counted twice" : "Tallied", closedBy: "Bilal Ahmed",
     });
   }
   return db;

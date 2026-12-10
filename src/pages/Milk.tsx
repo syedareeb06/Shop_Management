@@ -89,7 +89,8 @@ function MilkSheet() {
         title={`Daily milk sheet — ${monthLabel(month)}`}
         sub={<>Type <Badge tone="cream">1</Badge> <Badge tone="cream">0.5</Badge> <Badge tone="cream">2</Badge> for litres, <Badge tone="bad">A</Badge> for absent, clear for no entry. Amounts use the rate valid on each date.</>}
         right={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <MonthNav month={month} onChange={setMonth} />
             <SearchBox value={q} onChange={setQ} placeholder="Filter customer…" className="w-[160px]" />
             {editable && (
               <Btn size="sm" variant="cream" onClick={() => {
@@ -99,10 +100,10 @@ function MilkSheet() {
             )}
             <Btn size="sm" variant="outline" onClick={() => exportXLSX(`milk-sheet-${month}`, [{
               name: monthLabel(month),
-              rows: customers.map(({ c, m }) => ({
+              rows: customers.map(({ c, m, map }) => ({
                 Customer: c.name, Code: c.code,
                 ...Object.fromEntries(Array.from({ length: days }, (_, i) => {
-                  const e = c && db.milkEntries.find((x) => x.customerId === c.id && x.date === `${month}-${pad(i + 1)}`);
+                  const e = map.get(`${month}-${pad(i + 1)}`);
                   return [String(i + 1), e ? (e.absent ? "A" : e.qty) : ""];
                 })),
                 "Total L": m.litres, "Amount (₹)": m.amount, "Rate note": "per-day rate applied",

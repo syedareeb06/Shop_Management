@@ -32,6 +32,12 @@ function ProductForm({ open, onClose, editing }: { open: boolean; onClose: () =>
         <Field label="Current stock"><input type="number" step="0.25" className="inp" value={f.stock} onChange={(e) => setF({ ...f, stock: +e.target.value || 0 })} /></Field>
         <Field label="Minimum stock alert level"><input type="number" step="0.25" className="inp" value={f.minStock} onChange={(e) => setF({ ...f, minStock: +e.target.value || 0 })} /></Field>
         <Field label="Description" className="sm:col-span-2"><input className="inp" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+        {editing && (
+          <label className="sm:col-span-2 flex items-center gap-2 text-[13px] font-medium cursor-pointer">
+            <input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} className="accent-pine-600 w-4 h-4 rounded" />
+            Active in store catalogue
+          </label>
+        )}
       </div>
       <div className="flex justify-end gap-2 mt-5">
         <Btn variant="outline" onClick={onClose}>Cancel</Btn>

@@ -101,7 +101,7 @@ export default function Expenses() {
         </div>
         <div className="flex justify-end gap-2 mt-5">
           <Btn variant="outline" onClick={() => setOpen(false)}>Cancel</Btn>
-          <Btn onClick={() => { if (addExpense(f)) setOpen(false); }}><Flame size={14} /> Save expense</Btn>
+          <Btn onClick={() => { if (addExpense(f)) { setOpen(false); setF({ date: todayISO(), category: "Rent", description: "", amount: 0, method: "cash", note: "" }); } }}><Flame size={14} /> Save expense</Btn>
         </div>
       </Modal>
     </div>

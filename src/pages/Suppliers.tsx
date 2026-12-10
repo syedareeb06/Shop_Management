@@ -23,6 +23,12 @@ function SupplierForm({ open, onClose, editing }: { open: boolean; onClose: () =
         <Field label="Address" className="sm:col-span-2"><input className="inp" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
         <Field label="Opening balance (₹)"><input type="number" className="inp" value={f.openingBalance} onChange={(e) => setF({ ...f, openingBalance: +e.target.value || 0 })} /></Field>
         <Field label="Notes"><input className="inp" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+        {editing && (
+          <label className="sm:col-span-2 flex items-center gap-2 text-[13px] font-medium cursor-pointer">
+            <input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} className="accent-pine-600 w-4 h-4 rounded" />
+            Active supplier
+          </label>
+        )}
       </div>
       <div className="flex justify-end gap-2 mt-5">
         <Btn variant="outline" onClick={onClose}>Cancel</Btn>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, MessageCircle, Ban, Check, ChevronUp, ChevronDown, UserRound, ShieldCheck, ArrowUpRight, KeyRound, RotateCcw } from "lucide-react";
+import { Plus, MessageCircle, Ban, Check, ChevronUp, ChevronDown, UserRound, ShieldCheck, ArrowUpRight, KeyRound, Pencil } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
 import { Btn, Card, Badge, StatusBadge, Modal, Field, SearchBox, TableWrap, Tabs, Avatar, Pagination, EmptyState, Confirm } from "../components/ui";
@@ -174,6 +174,12 @@ export default function Customers() {
                           className="p-1.5 rounded-lg text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15 transition-colors"><MessageCircle size={15} /></button>
                         {manage && c.loginEnabled && (
                           <button title="Reset portal access" onClick={() => resetAccess(c.id)} className="p-1.5 rounded-lg text-info-600 hover:bg-info-100 dark:hover:bg-info-500/15 transition-colors"><KeyRound size={15} /></button>
+                        )}
+                        {manage && (
+                          <button title="Edit customer" onClick={() => setForm({ open: true, editing: c })}
+                            className="p-1.5 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40 transition-colors">
+                            <Pencil size={15} />
+                          </button>
                         )}
                         {manage && (
                           <button title={c.active ? "Deactivate" : "Activate"} onClick={() => (c.active ? setDeact(c) : toggleCustomer(c.id))}

@@ -326,4 +326,4 @@ create policy staff_read_closings on public.cash_closings for select using (publ
 create policy staff_write_closings on public.cash_closings for all using (public.is_admin(auth.uid()));
 
 -- seed shop settings row
-insert into public.settings (shop_name) values ('Gupta Dairy & General Store');
+insert into public.settings (shop_name) values ('Bilal Dairy & General Store');

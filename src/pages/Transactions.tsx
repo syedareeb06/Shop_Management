@@ -103,7 +103,11 @@ function ChargeModal({ open, onClose, presetCustomer }: { open: boolean; onClose
 function PaymentModal({ open, onClose, presetCustomer }: { open: boolean; onClose: () => void; presetCustomer?: string }) {
   const db = useDb();
   const addPayment = useApp((s) => s.addPayment);
-  const [f, setF] = useState({ customerId: presetCustomer ?? "", amount: 0, method: "cash" as PayMethod, date: todayISO(), ref: "", note: "" });
+  const [f, setF] = useState(() => ({
+    customerId: presetCustomer ?? "",
+    amount: presetCustomer ? Math.max(0, customerBalance(db, presetCustomer)) : 0,
+    method: "cash" as PayMethod, date: todayISO(), ref: "", note: "",
+  }));
   const c = db.customers.find((x) => x.id === f.customerId);
   const bal = c ? customerBalance(db, c.id) : 0;
   return (
@@ -145,7 +149,9 @@ export default function Transactions() {
   const [q, setQ] = useState("");
   const [custFilter, setCustFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [modal, setModal] = useState<null | "cart" | "charge" | "pay">(null);
+  const [modal, setModal] = useState<null | "cart" | "charge" | "pay">(() =>
+    params.customer ? (params.tab === "payments" ? "pay" : params.tab === "charges" ? "charge" : "cart") : null
+  );
   const [receipt, setReceipt] = useState<Payment | null>(null);
   const per = 12;
 
@@ -260,8 +266,9 @@ export default function Transactions() {
       {receipt && (() => {
         const c = db.customers.find((x) => x.id === receipt.customerId);
         if (!c) return null;
-        const prev = customerBalance(db, c.id, shiftDate(receipt.date, -1));
-        return <ReceiptModal payment={receipt} customer={c} settings={db.settings} prevBalance={prev} remaining={prev - receipt.amount} onClose={() => setReceipt(null)} />;
+        const rem = customerBalance(db, c.id, receipt.date);
+        const prev = rem + receipt.amount;
+        return <ReceiptModal payment={receipt} customer={c} settings={db.settings} prevBalance={prev} remaining={rem} onClose={() => setReceipt(null)} />;
       })()}
     </div>
   );

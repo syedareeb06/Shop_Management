@@ -23,6 +23,12 @@ function WorkerForm({ open, onClose, editing }: { open: boolean; onClose: () => 
         <Field label="Joining date"><input type="date" className="inp" value={f.joiningDate} onChange={(e) => setF({ ...f, joiningDate: e.target.value })} /></Field>
         <Field label="Monthly salary (₹)"><input type="number" className="inp" value={f.monthlySalary} onChange={(e) => setF({ ...f, monthlySalary: +e.target.value || 0 })} /></Field>
         <Field label="Notes" className="sm:col-span-2"><input className="inp" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+        {editing && (
+          <label className="sm:col-span-2 flex items-center gap-2 text-[13px] font-medium cursor-pointer">
+            <input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} className="accent-pine-600 w-4 h-4 rounded" />
+            Active worker
+          </label>
+        )}
       </div>
       <div className="flex justify-end gap-2 mt-5">
         <Btn variant="outline" onClick={onClose}>Cancel</Btn>

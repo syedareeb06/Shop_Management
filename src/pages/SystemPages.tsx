@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageCircle, Copy, Download, Upload, FileUp, FileDown, Database, RotateCcw, UserPlus, ShieldCheck, Save } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
-import { Btn, Card, CardHead, Badge, Field, TableWrap, SearchBox, Avatar, Pagination, Confirm, StatusBadge } from "../components/ui";
+import { Btn, Card, CardHead, Badge, Field, TableWrap, SearchBox, Avatar, Pagination, Confirm, StatusBadge, MonthNav } from "../components/ui";
 import { inr, fmtDateFull, waLink, billMessage, reminderMessage, downloadText, todayISO as fToday } from "../lib/format";
 import { customerBalance, monthNow, addMonths, monthLabel, todayISO } from "../lib/calc";
 import { exportXLSX, importXLSX, validateCustomers, validateProducts, validateMilk } from "../lib/excel";
@@ -95,6 +95,7 @@ export function ExcelPage() {
   const [month, setMonth] = useState(monthNow());
   const [impType, setImpType] = useState<"customers" | "products" | "milk">("customers");
   const [parsed, setParsed] = useState<Record<string, unknown>[] | null>(null);
+  const [validRows, setValidRows] = useState<any[] | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [fname, setFname] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -104,6 +105,7 @@ export function ExcelPage() {
       const rows = await importXLSX(file);
       setFname(file.name);
       setParsed(rows);
+      setValidRows(null);
       setErrors([]);
       toast(`Read ${rows.length} rows from ${file.name} — validate to continue`, "info");
     } catch (e: any) {
@@ -113,24 +115,29 @@ export function ExcelPage() {
 
   const validate = () => {
     if (!parsed) return;
-    if (impType === "customers") { const r = validateCustomers(parsed); setErrors(r.errors); toast(`${r.ok.length} rows valid, ${r.errors.length} issues`, r.errors.length ? "warn" : "ok"); (window as any).__valid = r.ok; }
-    if (impType === "products") { const r = validateProducts(parsed); setErrors(r.errors); toast(`${r.ok.length} rows valid, ${r.errors.length} issues`, r.errors.length ? "warn" : "ok"); (window as any).__valid = r.ok; }
-    if (impType === "milk") { const r = validateMilk(parsed); setErrors(r.errors); toast(`${r.ok.length} rows valid, ${r.errors.length} issues`, r.errors.length ? "warn" : "ok"); (window as any).__valid = r.ok; }
+    if (impType === "customers") { const r = validateCustomers(parsed); setErrors(r.errors); setValidRows(r.ok); toast(`${r.ok.length} rows valid, ${r.errors.length} issues`, r.errors.length ? "warn" : "ok"); }
+    if (impType === "products") { const r = validateProducts(parsed); setErrors(r.errors); setValidRows(r.ok); toast(`${r.ok.length} rows valid, ${r.errors.length} issues`, r.errors.length ? "warn" : "ok"); }
+    if (impType === "milk") { const r = validateMilk(parsed); setErrors(r.errors); setValidRows(r.ok); toast(`${r.ok.length} rows valid, ${r.errors.length} issues`, r.errors.length ? "warn" : "ok"); }
   };
   const run = () => {
-    const ok = (window as any).__valid;
-    if (!ok?.length) { toast("Validate the file first", "bad"); return; }
-    if (impType === "customers") importCustomers(ok);
-    if (impType === "products") importProducts(ok);
-    if (impType === "milk") importMilk(ok);
-    setParsed(null); setErrors([]); setFname(""); (window as any).__valid = null;
+    if (!validRows?.length) { toast("Validate the file first", "bad"); return; }
+    if (impType === "customers") importCustomers(validRows);
+    if (impType === "products") importProducts(validRows);
+    if (impType === "milk") importMilk(validRows);
+    setParsed(null); setValidRows(null); setErrors([]); setFname("");
   };
 
-  const monthDays = new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate();
+  const downloadTemplate = () => {
+    if (impType === "customers") exportXLSX("template-customers", [{ name: "Customers", rows: [{ Name: "Salim Shaikh", Mobile: "9822011223", Address: "Ganesh Peth", "Opening Balance": 0, "Default Milk Qty": 1 }] }]);
+    if (impType === "products") exportXLSX("template-products", [{ name: "Products", rows: [{ Name: "Ghee (Desi)", Unit: "kg", Price: 650, "Cost Price": 560, Stock: 10, "Min Stock": 3, Category: "Dairy & Eggs" }] }]);
+    if (impType === "milk") exportXLSX("template-milk", [{ name: "Milk", rows: [{ Customer: db.customers[0]?.name ?? "Ahmed Khan", Date: todayISO(), Qty: 1 }] }]);
+  };
 
   return (
     <div>
-      <PageHead title="Excel Import / Export" sub="Move data in and out of ShopKhata — imports are validated before anything is saved" />
+      <PageHead title="Excel Import / Export" sub="Move data in and out of ShopKhata — imports are validated before anything is saved">
+        <MonthNav month={month} onChange={setMonth} />
+      </PageHead>
       <div className="grid lg:grid-cols-2 gap-4">
         <Card>
           <CardHead title="Export to Excel" sub="One-click .xlsx downloads of live data" />
@@ -153,11 +160,12 @@ export function ExcelPage() {
         </Card>
 
         <Card>
-          <CardHead title="Import from Excel" sub="Customers, products or milk entries — expected columns shown below" />
+          <CardHead title="Import from Excel" sub="Customers, products or milk entries — expected columns shown below"
+            right={<Btn size="xs" variant="outline" onClick={downloadTemplate}><FileDown size={12} /> Template</Btn>} />
           <div className="px-4 pb-4">
             <div className="flex flex-wrap gap-1.5 mb-3">
               {(["customers", "products", "milk"] as const).map((t) => (
-                <button key={t} onClick={() => { setImpType(t); setParsed(null); setErrors([]); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border capitalize transition-all ${impType === t ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline hover:border-pine-400"}`}>{t}</button>
+                <button key={t} onClick={() => { setImpType(t); setParsed(null); setValidRows(null); setErrors([]); setFname(""); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border capitalize transition-all ${impType === t ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline hover:border-pine-400"}`}>{t}</button>
               ))}
             </div>
             <p className="text-[11.5px] text-mute dark:text-dmute mb-2">
@@ -244,12 +252,14 @@ export function AuditPage() {
 /* ================= SETTINGS ================= */
 export function SettingsPage() {
   const db = useDb();
-  const { saveSettings, addUser, importBackup, resetDemo, toast, currentUser } = useApp();
+  const { saveSettings, addUser, toggleUserActive, importBackup, resetDemo, toast, currentUser } = useApp();
   const [s, setS] = useState({ ...db.settings });
   const [u, setU] = useState({ name: "", username: "", password: "", role: "cashier" as Role });
   const [resetOpen, setResetOpen] = useState(false);
   const restoreRef = useRef<HTMLInputElement>(null);
   const isOwner = currentUser()?.role === "owner";
+
+  useEffect(() => { setS({ ...db.settings }); }, [db.settings]);
 
   const doBackup = () => {
     downloadText(`shopkhata-backup-${todayISO()}.json`, JSON.stringify(db, null, 1), "application/json");
@@ -297,9 +307,17 @@ export function SettingsPage() {
                 {db.users.filter((x) => x.role !== "customer").map((x) => (
                   <div key={x.id} className="flex items-center gap-2.5 py-1.5">
                     <Avatar name={x.name} size={28} />
-                    <span className="text-[13px] font-semibold flex-1 truncate">{x.name}</span>
+                    <span className={`text-[13px] font-semibold flex-1 truncate ${!x.active ? "line-through text-mute" : ""}`}>{x.name}</span>
                     <span className="num text-[11.5px] text-mute">{x.username}</span>
                     <Badge tone={x.role === "owner" ? "cream" : x.role === "manager" ? "pine" : "neutral"}>{x.role}</Badge>
+                    {x.role !== "owner" && (
+                      <button
+                        onClick={() => toggleUserActive(x.id)}
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border transition-colors ${x.active ? "border-line dark:border-dline text-mute hover:text-bad-600" : "border-ok-500/30 text-ok-600"}`}
+                      >
+                        {x.active ? "Disable" : "Enable"}
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

@@ -78,6 +78,7 @@ interface AppState {
   /* system */
   saveSettings: (s: Settings) => void;
   addUser: (u: { name: string; username: string; password: string; role: Role }) => string | null;
+  toggleUserActive: (id: string) => void;
   importCustomers: (rows: { name: string; mobile: string; address: string; openingBalance: number; defaultMilkQty: number }[]) => number;
   importProducts: (rows: { name: string; unit: string; price: number; costPrice: number; stock: number; minStock: number; category: string }[]) => number;
   importMilk: (rows: { customerName: string; date: string; value: string }[]) => { applied: number; skipped: number };
@@ -505,6 +506,16 @@ export const useApp = create<AppState>()(
           get().toast("User account created", "ok");
           return null;
         },
+        toggleUserActive: (id) => {
+          if (!guard("settings.manage")) return;
+          const u = get().db.users.find((x) => x.id === id);
+          if (!u || u.role === "owner") return;
+          set((s) => ({
+            db: { ...s.db, users: s.db.users.map((x) => (x.id === id ? { ...x, active: !x.active } : x)) },
+          }));
+          log("UPDATE", "user", u.username, `${u.name} login ${u.active ? "disabled" : "enabled"}`);
+          get().toast(`${u.name} login ${u.active ? "disabled" : "enabled"}`, "info");
+        },
 
         importCustomers: (rows) => {
           if (!guard("excel.io")) return 0;
@@ -598,6 +609,25 @@ export const useApp = create<AppState>()(
     },
     {
       name: "shopkhata_v1",
+      version: 2,
+      migrate: (persisted: unknown) => {
+        const state = persisted as Partial<AppState> | undefined;
+        if (!state?.db) return state as AppState;
+        const db = { ...state.db };
+        if (db.settings?.shopName === "Gupta Dairy & General Store") {
+          db.settings = {
+            ...db.settings,
+            shopName: "Bilal Dairy & General Store",
+            ownerName: db.settings.ownerName === "Ramesh Gupta" ? "Bilal Ahmed" : db.settings.ownerName,
+          };
+        }
+        if (Array.isArray(db.users)) {
+          db.users = db.users.map((u) =>
+            u.id === "u1" && u.name === "Ramesh Gupta" ? { ...u, name: "Bilal Ahmed" } : u
+          );
+        }
+        return { ...state, db } as AppState;
+      },
       partialize: (s) => ({ db: s.db, sessionUserId: s.sessionUserId, theme: s.theme }),
     }
   )

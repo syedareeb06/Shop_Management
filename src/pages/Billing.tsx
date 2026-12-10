@@ -29,7 +29,7 @@ export default function Billing() {
         const st = r.live?.status ?? "pending";
         return r.bill && st === filter;
       })
-      .sort((a, b) => (b.live?.remaining ?? customerBalance(db, a.c.id)) - (a.live?.remaining ?? 0));
+      .sort((a, b) => (b.live?.remaining ?? customerBalance(db, b.c.id)) - (a.live?.remaining ?? customerBalance(db, a.c.id)));
   }, [db, month, filter]);
 
   const totals = useMemo(() => {

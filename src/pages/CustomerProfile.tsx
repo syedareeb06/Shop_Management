@@ -10,7 +10,7 @@ import type { Bill, Payment } from "../lib/types";
 
 export default function CustomerProfile() {
   const db = useDb();
-  const { params, nav, canDo, generateBills } = useApp();
+  const { params, nav, canDo, generateBills, toast } = useApp();
   const c = db.customers.find((x) => x.id === params.id);
   const [tab, setTab] = useState("overview");
   const [month, setMonth] = useState(monthNow());
@@ -70,7 +70,7 @@ export default function CustomerProfile() {
             <p className={`num font-display font-bold text-[28px] leading-tight ${data.balance > 0 ? "text-bad-600 dark:text-red-300" : "text-ok-600"}`}>{inr(data.balance)}</p>
           </div>
           <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-            <Btn variant="soft" onClick={() => data.balance > 0 ? window.open(waLink(c.mobile, reminderMessage(db.settings, c, data.balance, monthNow())), "_blank") : undefined}>
+            <Btn variant="soft" onClick={() => data.balance > 0 ? window.open(waLink(c.mobile, reminderMessage(db.settings, c, data.balance, monthNow())), "_blank") : toast(`${c.name} has no pending balance`, "info")}>
               <MessageCircle size={14} /> WhatsApp
             </Btn>
             {canDo("payments.record") && <Btn onClick={() => nav("sales", { tab: "payments", customer: c.id })}><Wallet size={14} /> Add payment</Btn>}
@@ -180,9 +180,10 @@ export default function CustomerProfile() {
               <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th className="text-right">Amount</th></tr></thead>
               <tbody>
                 {data.payments.map((p) => {
-                  const prev = customerBalance(db, c.id, shiftDate(p.date, -1));
+                  const rem = customerBalance(db, c.id, p.date);
+                  const prev = rem + p.amount;
                   return (
-                    <tr key={p.id} className="cursor-pointer" onClick={() => setReceipt({ p, prev, rem: prev + 0 - p.amount + 0 + 0 })}>
+                    <tr key={p.id} className="cursor-pointer" onClick={() => setReceipt({ p, prev, rem })}>
                       <td className="num text-xs">{fmtDateFull(p.date)}</td>
                       <td><span className="inline-flex items-center gap-1.5">{p.method === "upi" ? <Smartphone size={13} className="text-info-500" /> : p.method === "bank" ? <Landmark size={13} className="text-info-500" /> : <Banknote size={13} className="text-ok-600" />}{METHOD_LABEL[p.method]}</span></td>
                       <td className="num text-xs text-mute">{p.ref || "—"}</td>
