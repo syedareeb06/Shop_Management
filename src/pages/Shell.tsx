@@ -7,7 +7,7 @@ import {
 import { useApp, useDb } from "../lib/store";
 import { can, notices, customerBalance, lowStock, dayCash, todayISO, type Notice } from "../lib/calc";
 import { cx, Badge, Avatar, Toasts, Btn } from "../components/ui";
-import FluxLines from "../components/FluxLines";
+import PageBackground from "../components/PageBackground";
 import AnimatedList from "../components/reactbits/AnimatedList";
 import { CloudBadge } from "../components/CloudUI";
 import { inr } from "../lib/format";
@@ -258,16 +258,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen ambient flex relative">
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <FluxLines
-          lightMode={theme === "light"}
-          colors={theme === "dark" ? ["#0b110e", "#1f7350", "#e0a93e"] : ["#f4f6f4", "#1f7350", "#c4882a"]}
-          speed={0.35}
-          scale={2.8}
-          cursorStrength={0.85}
-          opacity={theme === "dark" ? 0.28 : 0.2}
-        />
-      </div>
+      <PageBackground route={route} theme={theme} />
       {/* sidebar */}
       <aside className={cx(
         "fixed lg:sticky top-0 z-40 h-screen w-[252px] shrink-0 bg-pine-900 dark:bg-pine-950 text-pine-100 flex flex-col border-r border-white/[0.06] transition-transform duration-300 lg:translate-x-0",
@@ -362,8 +353,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             )}
             <CloudBadge />
             <NotifBell />
-            <button onClick={toggleTheme} aria-label="Toggle dark mode" className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors" title="Toggle dark mode">
-              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+            <button
+              onClick={toggleTheme}
+              aria-label="Toggle dark mode"
+              title="Toggle dark mode"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] border border-line dark:border-dline bg-card/85 dark:bg-dcard2/85 text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors cursor-pointer"
+            >
+              {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}
+              <span className="hidden sm:inline">{theme === "dark" ? "Light" : "Dark"}</span>
             </button>
           </div>
         </header>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Cloud, CloudOff, UploadCloud, CheckCircle2, Loader2, AlertTriangle, RefreshCw, LogOut, Milk } from "lucide-react";
+import { Cloud, CloudOff, UploadCloud, CheckCircle2, Loader2, AlertTriangle, RefreshCw, LogOut, Milk, Sun, Moon } from "lucide-react";
 import { useApp } from "../lib/store";
 import {
   useCloud, cloudSignIn, cloudSignOut, syncNow, keepCloudCopy, keepThisDevice,
@@ -7,7 +7,7 @@ import {
 } from "../lib/cloud";
 import { Btn, Card, CardHead, Field, cx } from "./ui";
 import ElectricBorder from "./reactbits/ElectricBorder";
-import Magnet from "./reactbits/Magnet";
+import PageBackground from "./PageBackground";
 
 const LABEL: Record<SyncState, string> = {
   idle: "Connected",
@@ -23,6 +23,7 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN"
 
 /* ---------- full-screen sign-in shown before the app when cloud is configured ---------- */
 export function CloudGate({ connecting }: { connecting: boolean }) {
+  const { theme, toggleTheme } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -36,8 +37,18 @@ export function CloudGate({ connecting }: { connecting: boolean }) {
   };
 
   return (
-    <div className="min-h-screen ambient flex items-center justify-center p-5">
-      <ElectricBorder color="#1f7350" glowColor="#e0a93e" intensity={0.7} chaos={0.45} speed={0.8} borderRadius={16} className="w-full max-w-sm">
+    <div className="min-h-screen ambient flex items-center justify-center p-5 relative">
+      <PageBackground variant="rings" theme={theme} />
+      <button
+        onClick={toggleTheme}
+        aria-label="Toggle dark mode"
+        title="Toggle dark mode"
+        className="fixed top-4 right-4 z-20 inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] border border-line dark:border-dline bg-card/90 dark:bg-dcard/90 backdrop-blur-md text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors shadow-sm cursor-pointer"
+      >
+        {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}
+        <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+      </button>
+      <ElectricBorder color="#1f7350" glowColor="#e0a93e" intensity={0.7} chaos={0.45} speed={0.8} borderRadius={16} className="w-full max-w-sm relative z-10">
       <div className="card w-full p-6 anim-rise">
         <div className="flex items-center gap-3 mb-5">
           <span className="w-10 h-10 rounded-xl bg-pine-600 text-white flex items-center justify-center"><Milk size={20} /></span>
@@ -58,9 +69,7 @@ export function CloudGate({ connecting }: { connecting: boolean }) {
               <input className="inp" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </Field>
             {err && <p className="text-xs text-bad-600 font-medium">{err}</p>}
-            <Magnet style={{ display: "block", width: "100%" }} innerClassName="w-full" padding={30} magnetStrength={0.22}>
-              <Btn type="submit" className="w-full justify-center" disabled={busy}>{busy ? "Signing in…" : "Connect"}</Btn>
-            </Magnet>
+            <Btn type="submit" className="w-full justify-center" disabled={busy}>{busy ? "Signing in…" : "Connect"}</Btn>
             <p className="text-[11.5px] text-mute dark:text-dmute leading-relaxed">
               This is the shop's Supabase account (created once in Supabase → Authentication → Users), not a ShopKhata staff login. After connecting, the usual login appears.
             </p>

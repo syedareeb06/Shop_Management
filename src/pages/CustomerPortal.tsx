@@ -4,6 +4,7 @@ import { useApp, useDb } from "../lib/store";
 import { Card, Badge, StatusBadge, MonthNav, Avatar, TableWrap, EmptyState, Toasts, cx } from "../components/ui";
 import { BillModal } from "../components/docmodals";
 import FluxLines from "../components/FluxLines";
+import PageBackground from "../components/PageBackground";
 import ElectricBorder from "../components/reactbits/ElectricBorder";
 import AnimatedContent from "../components/reactbits/AnimatedContent";
 import ReflectiveCard from "../components/reactbits/ReflectiveCard";
@@ -70,13 +71,13 @@ export default function CustomerPortal() {
       <AnimatedContent trigger="mount" distance={20} duration={0.5} className="space-y-4">
         <ElectricBorder color="#1f7350" glowColor="#e0a93e" intensity={0.65} chaos={0.4} speed={0.8} borderRadius={16}>
         <div className="card overflow-hidden">
-          <div className="bg-pine-900 dark:bg-pine-950 text-white p-6 relative overflow-hidden">
+          <div className="bg-[#070b09] text-white p-6 relative overflow-hidden">
             <div className="absolute inset-0">
               <FluxLines
-                colors={["#082b1f", "#1f7350", "#e0a93e"]}
-                speed={0.5}
-                scale={2.4}
-                opacity={0.85}
+                colors={["#ffffff", "#ffffff", "#ffffff"]}
+                speed={0.45}
+                scale={1.8}
+                opacity={0.75}
               />
             </div>
             <div className="relative z-10">
@@ -284,15 +285,7 @@ export default function CustomerPortal() {
 
   return (
     <div className="min-h-screen ambient flex flex-col relative">
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <FluxLines
-          lightMode={theme === "light"}
-          colors={theme === "dark" ? ["#0b110e", "#1f7350", "#e0a93e"] : ["#f4f6f4", "#1f7350", "#c4882a"]}
-          speed={0.35}
-          scale={2.8}
-          opacity={theme === "dark" ? 0.25 : 0.18}
-        />
-      </div>
+      <PageBackground variant="molten" theme={theme} />
       {/* top bar */}
       <header className="sticky top-0 z-30 bg-paper/85 dark:bg-dpaper/85 backdrop-blur-md border-b border-line dark:border-dline">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center gap-3">
@@ -303,7 +296,15 @@ export default function CustomerPortal() {
           </div>
           <div className="ml-auto flex items-center gap-1">
             <Badge tone="info" className="hidden sm:inline-flex mr-1">Read-only</Badge>
-            <button onClick={toggleTheme} aria-label="Toggle theme" className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2">{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}</button>
+            <button
+              onClick={toggleTheme}
+              aria-label="Toggle dark mode"
+              title="Toggle dark mode"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] border border-line dark:border-dline bg-card/85 dark:bg-dcard2/85 text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors cursor-pointer"
+            >
+              {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}
+              <span className="hidden sm:inline">{theme === "dark" ? "Light" : "Dark"}</span>
+            </button>
             <button onClick={logout} className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 text-mute hover:text-ink dark:hover:text-dink" title="Sign out" aria-label="Sign out"><LogOut size={16} /></button>
           </div>
         </div>

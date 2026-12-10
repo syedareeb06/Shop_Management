@@ -41,21 +41,21 @@ export default function Login() {
   return (
     <div className="min-h-screen ambient flex">
       {/* brand panel */}
-      <div className="hidden lg:flex flex-col w-[46%] xl:w-[44%] bg-pine-950 text-white relative overflow-hidden p-9 xl:p-12 border-r border-white/10">
+      <div className="hidden lg:flex flex-col w-[46%] xl:w-[44%] bg-[#070b09] text-white relative overflow-hidden p-9 xl:p-12 border-r border-white/10">
         <div className="absolute inset-0">
           <FluxLines
-            colors={["#051d15", "#1f7350", "#e0a93e"]}
-            speed={0.55}
-            scale={2.3}
-            turbulence={1.35}
-            fluidity={1.6}
-            cursorStrength={1.25}
-            cursorRadius={0.4}
-            opacity={0.95}
+            colors={["#ffffff", "#ffffff", "#ffffff"]}
+            speed={0.5}
+            scale={1.8}
+            turbulence={1.15}
+            fluidity={0.12}
+            mouseStrength={1.1}
+            mouseRadius={0.38}
+            opacity={0.78}
           />
         </div>
         <GhostCursor color="#e0a93e" brightness={1.1} trailLength={18} size={34} edgeIntensity={0.4} clickPuff zIndex={1} />
-        <div className="absolute inset-0 bg-gradient-to-b from-pine-950/35 via-transparent to-pine-950/65 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/65 pointer-events-none" />
         <div className="relative z-10 flex flex-col h-full">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -67,9 +67,11 @@ export default function Login() {
             </div>
             <div className="flex items-center gap-2">
               <CrystalizedBall size={38} speed={0.7} />
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/12 text-[11px] font-medium text-pine-200">
-                <Lock size={11} className="text-cream-400" /> Ledger v2
-              </span>
+              <Magnet padding={24} magnetStrength={0.2}>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/12 text-[11px] font-medium text-pine-200">
+                  <Lock size={11} className="text-cream-400" /> Ledger v2
+                </span>
+              </Magnet>
             </div>
           </div>
 
@@ -152,19 +154,20 @@ export default function Login() {
         <div className="absolute inset-0 pointer-events-none">
           <FluxLines
             lightMode={theme === "light"}
-            colors={theme === "dark" ? ["#0b110e", "#1f7350", "#e0a93e"] : ["#f4f6f4", "#1f7350", "#c4882a"]}
+            colors={["#ffffff", "#ffffff", "#ffffff"]}
             speed={0.38}
-            scale={2.6}
-            opacity={theme === "dark" ? 0.35 : 0.25}
+            scale={2.0}
+            opacity={theme === "dark" ? 0.25 : 0.16}
           />
         </div>
         <button
           onClick={toggleTheme}
-          aria-label="Toggle theme"
-          className="absolute top-5 right-5 z-10 p-2.5 rounded-[10px] border border-line dark:border-dline bg-card dark:bg-dcard hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors"
+          aria-label="Toggle dark mode"
+          className="fixed top-4 right-4 z-20 inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] border border-line dark:border-dline bg-card/90 dark:bg-dcard/90 backdrop-blur-md text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors shadow-sm cursor-pointer"
           title="Toggle dark mode"
         >
-          {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+          {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}
+          <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
         </button>
 
         <div className="w-full max-w-[420px] anim-rise relative z-10">
@@ -208,11 +211,9 @@ export default function Login() {
                   {err}
                 </p>
               )}
-              <Magnet style={{ display: "block", width: "100%" }} innerClassName="w-full" padding={34} magnetStrength={0.22}>
-                <Btn type="submit" className="w-full !py-2.5" disabled={busy}>
-                  {busy ? <><Loader2 size={15} className="animate-spin" /> Verifying credentials…</> : <>Sign in <ArrowRight size={15} /></>}
-                </Btn>
-              </Magnet>
+              <Btn type="submit" className="w-full !py-2.5" disabled={busy}>
+                {busy ? <><Loader2 size={15} className="animate-spin" /> Verifying credentials…</> : <>Sign in <ArrowRight size={15} /></>}
+              </Btn>
             </form>
 
             <div className="mt-5 pt-4 border-t border-line dark:border-dline flex items-center justify-between gap-2 text-[11.5px] text-mute dark:text-dmute">

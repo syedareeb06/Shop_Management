@@ -13,7 +13,6 @@ import AnimatedList from "../components/reactbits/AnimatedList";
 import AnimatedContent from "../components/reactbits/AnimatedContent";
 import Crosshair from "../components/reactbits/Crosshair";
 import ElectricBorder from "../components/reactbits/ElectricBorder";
-import Magnet from "../components/reactbits/Magnet";
 import { inr, qty, fmtDate } from "../lib/format";
 import {
   todayISO, monthNow, salesOn, salesSeries, methodSplit, outstandingByCustomer,
@@ -64,25 +63,19 @@ export default function Dashboard() {
         sub={`${monthLabel(m)} · ${activeCustomers} active customer accounts · Live ledger overview`}
       >
         {canDo("milk.view") && (
-          <Magnet padding={22} magnetStrength={0.18}>
-            <Btn size="sm" variant="outline" onClick={() => nav("milk")}>
-              <Milk size={14} /> Milk Sheet
-            </Btn>
-          </Magnet>
+          <Btn size="sm" variant="outline" onClick={() => nav("milk")}>
+            <Milk size={14} /> Milk Sheet
+          </Btn>
         )}
         {canDo("purchases.record") && (
-          <Magnet padding={22} magnetStrength={0.18}>
-            <Btn size="sm" variant="soft" onClick={() => nav("sales", { tab: "purchases" })}>
-              <ShoppingCart size={14} /> Add Sale
-            </Btn>
-          </Magnet>
+          <Btn size="sm" variant="soft" onClick={() => nav("sales", { tab: "purchases" })}>
+            <ShoppingCart size={14} /> Add Sale
+          </Btn>
         )}
         {canDo("payments.record") && (
-          <Magnet padding={22} magnetStrength={0.18}>
-            <Btn size="sm" onClick={() => nav("sales", { tab: "payments" })}>
-              <Wallet size={14} /> Record Payment
-            </Btn>
-          </Magnet>
+          <Btn size="sm" onClick={() => nav("sales", { tab: "payments" })}>
+            <Wallet size={14} /> Record Payment
+          </Btn>
         )}
       </PageHead>
 
