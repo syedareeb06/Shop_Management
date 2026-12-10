@@ -74,7 +74,7 @@ export function MilkReceiptsTab() {
                 <Field label="Fat %"><input {...num("fat")} /></Field>
                 <Field label="SNF %"><input {...num("snf")} /></Field>
                 <Field label="Water %"><input {...num("water")} /></Field>
-                <Field label="LR (lactometer)"><input {...num("lrf")} /></Field>
+                <Field label="LRF / LR (lactometer)"><input {...num("lrf")} /></Field>
                 <Field label="Rate (₹/L)"><input {...num("rate")} /></Field>
                 <Field label="Milk amount (₹)" hint={amountEdited ? "typed by hand" : "= litres × rate"}>
                   <input type="number" step="0.01" className="inp" value={f.amount} onChange={(e) => { setAmountEdited(true); setF({ ...f, amount: +e.target.value || 0 }); }} />
@@ -132,7 +132,7 @@ export function MilkReceiptsTab() {
             <thead>
               <tr>
                 <th>Date</th><th>Shift</th><th>Supplier</th>
-                <th className="text-right">Litres</th><th className="text-right">Fat %</th><th className="text-right">SNF %</th><th className="text-right">Water %</th><th className="text-right">LR</th>
+                  <th className="text-right">Litres</th><th className="text-right">Fat %</th><th className="text-right">SNF %</th><th className="text-right">Water %</th><th className="text-right">LRF</th>
                 <th className="text-right">Rate</th><th className="text-right">Amount</th><th className="text-right">Paid</th><th className="text-right">Due</th><th />
               </tr>
             </thead>

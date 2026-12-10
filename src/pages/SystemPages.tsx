@@ -5,7 +5,7 @@ import { PageHead } from "./Shell";
 import { Btn, Card, CardHead, Badge, Field, TableWrap, SearchBox, Avatar, Pagination, Confirm, StatusBadge, MonthNav } from "../components/ui";
 import { inr, fmtDateFull, waLink, billMessage, reminderMessage, downloadText, todayISO as fToday } from "../lib/format";
 import { customerBalance, monthNow, addMonths, monthLabel, todayISO, monthSummary } from "../lib/calc";
-import { exportXLSX, importXLSX, validateCustomers, validateProducts, validateMilk } from "../lib/excel";
+import { exportXLSX, importXLSX, validateCustomers, validateProducts, validateMilk, buildMilkSheets } from "../lib/excel";
 import { buildSeed } from "../lib/seed";
 import type { Role, Bill } from "../lib/types";
 import { CloudCard } from "../components/CloudUI";
@@ -259,7 +259,7 @@ export function ExcelPage() {
             {[
               ["Customers", () => exportXLSX("customers", [{ name: "Customers", rows: db.customers.map((c) => ({ Code: c.code, Name: c.name, Mobile: c.mobile, Address: c.address, "Opening Balance": c.openingBalance, "Default Milk Qty": c.defaultMilkQty, Active: c.active ? "yes" : "no", "Pending (₹)": customerBalance(db, c.id) })) }])],
               ["Products", () => exportXLSX("products", [{ name: "Products", rows: db.products.map((p) => ({ Name: p.name, Unit: p.unit, "Price (₹)": p.price, "Cost (₹)": p.costPrice, Stock: p.stock, "Min Stock": p.minStock })) }])],
-              [`Milk sheet (${monthLabel(month)})`, () => exportXLSX(`milk-${month}`, [{ name: "Milk", rows: db.customers.map((c) => ({ Customer: c.name, ...Object.fromEntries(db.milkEntries.filter((e) => e.customerId === c.id && e.date.startsWith(month)).map((e) => [+e.date.slice(8, 10), e.absent ? "A" : e.qty])), })) }])],
+              [`Milk sheet (${monthLabel(month)})`, () => exportXLSX(`milk-${month}`, buildMilkSheets(db, month))],
               ["Monthly bills", () => exportXLSX("bills", [{ name: "Bills", rows: db.bills.map((b) => ({ Customer: db.customers.find((c) => c.id === b.customerId)?.name, Month: b.month, Total: b.total, Paid: b.paymentsAmount, Pending: b.pending, Status: b.status })) }])],
               ["Payments", () => exportXLSX("payments", [{ name: "Payments", rows: db.payments.map((p) => ({ Date: p.date, Customer: db.customers.find((c) => c.id === p.customerId)?.name, Amount: p.amount, Method: p.method, Ref: p.ref })) }])],
               ["Staff & salaries", () => exportXLSX("staff", [{ name: "Workers", rows: db.workers.map((w) => ({ Name: w.name, Role: w.role, "Salary (₹)": w.monthlySalary })) }, { name: "Advances", rows: db.advances.map((a) => ({ Worker: db.workers.find((w) => w.id === a.workerId)?.name, Date: a.date, Amount: a.amount, Reason: a.reason })) }])],

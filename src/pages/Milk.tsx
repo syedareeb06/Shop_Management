@@ -6,7 +6,7 @@ import { Btn, Card, CardHead, Badge, Tabs, MonthNav, SearchBox, Modal, Field, Co
 import { inr, qty, fmtDateFull } from "../lib/format";
 import { daysInMonth, monthNow, todayISO, pad, milkForMonth, rateForDate, monthLabel, canEditMilkDate, shiftDate } from "../lib/calc";
 import { MilkReceiptsTab } from "./MilkReceipts";
-import { exportXLSX } from "../lib/excel";
+import { exportXLSX, buildMilkSheets } from "../lib/excel";
 import type { MilkRate } from "../lib/types";
 
 const money = (n: number) => `₹${Number.isInteger(n) ? n : n.toFixed(1)}`;
@@ -164,27 +164,7 @@ function MilkSheet() {
                 toast(n ? `Recurring plan filled ${n} missing entries — adjust exceptions in the grid` : "Plan already applied — all days have entries", n ? "ok" : "info");
               }}><Wand2 size={13} /> Apply plan</Btn>
             )}
-            <Btn size="sm" variant="outline" onClick={() => exportXLSX(`milk-sheet-${month}`, [{
-              name: monthLabel(month),
-              rows: customers.map(({ c, m, map }) => ({
-                Customer: c.name, Code: c.code,
-                ...Object.fromEntries(Array.from({ length: days }, (_, i) => {
-                  const e = map.get(`${month}-${pad(i + 1)}`);
-                  return [String(i + 1), e ? (e.absent ? "A" : e.qty) : ""];
-                })),
-                "Total L": m.litres, "Amount (₹)": m.amount, "Rate note": "per-day rate applied",
-              })),
-            }, {
-              name: "Amounts (₹)",
-              rows: customers.map(({ c, m }) => ({
-                Customer: c.name, Code: c.code,
-                ...Object.fromEntries(Array.from({ length: days }, (_, i) => {
-                  const e = db.milkEntries.find((x) => x.customerId === c.id && x.date === `${month}-${pad(i + 1)}`);
-                  return [String(i + 1), e && !e.absent ? e.amount : ""];
-                })),
-                "Total L": m.litres, "Amount (₹)": m.amount,
-              })),
-            }])}><Download size={13} /> Excel</Btn>
+            <Btn size="sm" variant="outline" onClick={() => exportXLSX(`milk-sheet-${month}`, buildMilkSheets(db, month, customers.map((x) => x.c)))}><Download size={13} /> Excel</Btn>
           </div>
         }
       />

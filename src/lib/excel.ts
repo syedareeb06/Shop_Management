@@ -1,4 +1,6 @@
 import * as XLSX from "xlsx";
+import type { DB } from "./types";
+import { daysInMonth, milkForMonth, monthLabel, pad } from "./calc";
 
 /** Export one or more sheets of flat row objects to an .xlsx file. */
 export function exportXLSX(filename: string, sheets: { name: string; rows: Record<string, unknown>[] }[]) {
@@ -103,4 +105,38 @@ export function validateMilk(rows: Record<string, unknown>[]): ImportResult<{ cu
     }
   });
   return { ok, errors };
+}
+
+/** Build milk attendance workbook sheets (Litres, cell-wise Amounts in INR, and Combined Litres + INR). */
+export function buildMilkSheets(db: DB, month: string, list?: DB["customers"]) {
+  const days = daysInMonth(month);
+  const customers = (list ?? db.customers.filter((c) => c.active || db.milkEntries.some((e) => e.customerId === c.id && e.date.startsWith(month))))
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const rowsFor = (mode: "qty" | "amount" | "combined") =>
+    customers.map((c) => {
+      const m = milkForMonth(db.milkEntries, db.milkRates, c.id, month);
+      const map = new Map(db.milkEntries.filter((e) => e.customerId === c.id && e.date.startsWith(month)).map((e) => [e.date, e]));
+      const dayCols = Object.fromEntries(Array.from({ length: days }, (_, i) => {
+        const e = map.get(`${month}-${pad(i + 1)}`);
+        if (!e) return [String(i + 1), ""];
+        if (mode === "qty") return [String(i + 1), e.absent ? "A" : e.qty];
+        if (mode === "amount") return [String(i + 1), !e.absent ? e.amount : ""];
+        return [String(i + 1), e.absent ? "A" : e.qty === 0 ? "0" : `${e.qty} L (₹${e.amount})`];
+      }));
+      return {
+        Customer: c.name,
+        Code: c.code,
+        ...dayCols,
+        "Total L": m.litres,
+        "Amount (₹)": m.amount,
+      };
+    });
+
+  return [
+    { name: `Litres — ${monthLabel(month)}`, rows: rowsFor("qty") },
+    { name: "Amounts (₹)", rows: rowsFor("amount") },
+    { name: "Litres + Money", rows: rowsFor("combined") },
+  ];
 }
