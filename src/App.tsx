@@ -3,6 +3,7 @@ import { useApp } from "./lib/store";
 import Login from "./pages/Login";
 import Shell from "./pages/Shell";
 import LoadingScreen from "./components/LoadingScreen";
+import SwarmCursor from "./components/reactbits/SwarmCursor";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
 import CustomerProfile from "./pages/CustomerProfile";
@@ -65,32 +66,34 @@ export default function App() {
     prevUserId.current = sessionUserId;
   }, [sessionUserId, reduced]);
 
-  if (booting) return <LoadingScreen label="Initializing Bilal Dairy ledger…" />;
-  if (entering) return <LoadingScreen label="Opening your workspace…" />;
+  if (booting) return <><SwarmCursor /><LoadingScreen label="Initializing Bilal Dairy ledger…" /></>;
+  if (entering) return <><SwarmCursor /><LoadingScreen label="Opening your workspace…" /></>;
 
   // not signed in → login (regardless of any stale route)
-  if (!sessionUserId || !user) return <Login />;
+  if (!sessionUserId || !user) return <><SwarmCursor /><Login /></>;
 
   // customers get their isolated read-only portal only
   if (user.role === "customer") {
-    if (route === "portal") return <CustomerPortal />;
-    return <CustomerPortal />;
+    return <><SwarmCursor /><CustomerPortal /></>;
   }
 
   // staff routes — enforce role map
   const allowed = ROUTE_ROLES[route];
   if (!allowed || !allowed.includes(user.role)) {
     return (
-      <Shell>
-        <div className="max-w-md mx-auto mt-16">
-          <EmptyState
-            icon={ShieldCheck}
-            title="You don't have access to this area"
-            sub={`Your role (${user.role}) can't open this page. Ask the shop owner if you need it.`}
-            action={<Btn onClick={() => nav("dashboard")}>Back to dashboard</Btn>}
-          />
-        </div>
-      </Shell>
+      <>
+        <SwarmCursor />
+        <Shell>
+          <div className="max-w-md mx-auto mt-16">
+            <EmptyState
+              icon={ShieldCheck}
+              title="You don't have access to this area"
+              sub={`Your role (${user.role}) can't open this page. Ask the shop owner if you need it.`}
+              action={<Btn onClick={() => nav("dashboard")}>Back to dashboard</Btn>}
+            />
+          </div>
+        </Shell>
+      </>
     );
   }
 
@@ -116,5 +119,5 @@ export default function App() {
     }
   })();
 
-  return <Shell>{page}</Shell>;
+  return <><SwarmCursor /><Shell>{page}</Shell></>;
 }

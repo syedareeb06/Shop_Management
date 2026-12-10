@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { X, ChevronLeft, ChevronRight, Search, Inbox } from "lucide-react";
 import { useApp } from "../lib/store";
 import { monthLabel } from "../lib/calc";
+import RubberSegment from "./reactbits/RubberSegment";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -155,18 +156,36 @@ export function Confirm({ open, onClose, onYes, title, sub, yesLabel = "Yes, con
 
 /* ---------------- tabs / segmented ---------------- */
 export function Tabs({ tabs, active, onChange }: { tabs: { id: string; label: string; icon?: any; badge?: number }[]; active: string; onChange: (id: string) => void }) {
+  const theme = useApp((s) => s.theme);
+  const dark = theme === "dark";
   return (
-    <div className="inline-flex max-w-full overflow-x-auto bg-card/80 dark:bg-dcard/80 border border-line dark:border-dline p-1 rounded-[12px] gap-1 shadow-xs">
-      {tabs.map((t) => (
-        <button key={t.id} onClick={() => onChange(t.id)}
-          className={cx("flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-[12.5px] font-semibold whitespace-nowrap transition-all cursor-pointer",
-            active === t.id ? "bg-pine-700 text-white shadow-xs" : "text-inksoft dark:text-dmute hover:bg-pine-50 hover:text-ink dark:hover:bg-dcard2 dark:hover:text-dink")}>
-          {t.icon && <t.icon size={13.5} />}
-          {t.label}
-          {!!t.badge && <span className={cx("text-[10px] px-1.5 py-px rounded-full font-bold num", active === t.id ? "bg-white/20 text-white" : "bg-bad-500 text-white")}>{t.badge}</span>}
-        </button>
-      ))}
-    </div>
+    <RubberSegment
+      items={tabs.map((t) => ({
+        value: t.id,
+        icon: t.icon ? <t.icon size={13.5} /> : undefined,
+        label: (
+          <span className="inline-flex items-center gap-1.5">
+            {t.label}
+            {!!t.badge && (
+              <span className="text-[10px] px-1.5 py-px rounded-full font-bold num bg-bad-500 text-white">
+                {t.badge}
+              </span>
+            )}
+          </span>
+        ),
+      }))}
+      value={active}
+      onChange={(val) => onChange(val)}
+      equalSlots={false}
+      size="md"
+      radius={12}
+      inset={4}
+      trackColor={dark ? "#16211b" : "#e8eee9"}
+      thumbColor={dark ? "#1f7350" : "#0b4a31"}
+      textColor={dark ? "#9eb3a7" : "#43564a"}
+      activeTextColor="#ffffff"
+      className="border border-line dark:border-dline shadow-xs"
+    />
   );
 }
 

@@ -3,6 +3,7 @@ import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Ey
 import { useApp, useDb } from "../lib/store";
 import { Btn, Field, Badge } from "../components/ui";
 import FluxLines from "../components/FluxLines";
+import CrystalizedBall from "../components/reactbits/CrystalizedBall";
 import { inr } from "../lib/format";
 import { salesOn, customerBalance, todayISO, monthNow, monthLabel } from "../lib/calc";
 
@@ -67,9 +68,12 @@ export default function Login() {
                 <p className="text-pine-300 text-xs mt-1">{db.settings.shopName}</p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/12 text-[11px] font-medium text-pine-200">
-              <Lock size={11} className="text-cream-400" /> Ledger v2
-            </span>
+            <div className="flex items-center gap-2">
+              <CrystalizedBall size={38} speed={0.7} />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/12 text-[11px] font-medium text-pine-200">
+                <Lock size={11} className="text-cream-400" /> Ledger v2
+              </span>
+            </div>
           </div>
 
           <div className="mt-12">

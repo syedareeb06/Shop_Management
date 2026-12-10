@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, MessageCircle, Wallet, ShoppingCart, Printer, Plus, FileText, CalendarRange, Smartphone, Banknote, Landmark, Phone } from "lucide-react";
+import { ArrowLeft, MessageCircle, Wallet, ShoppingCart, Printer, Plus, FileText, CalendarRange, Smartphone, Banknote, Landmark, Phone, CreditCard } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
-import { Btn, Card, CardHead, Badge, StatusBadge, Tabs, MonthNav, Avatar, TableWrap, EmptyState, Money } from "../components/ui";
+import { Btn, Card, CardHead, Badge, StatusBadge, Tabs, MonthNav, Avatar, TableWrap, EmptyState, Money, Modal } from "../components/ui";
 import { BillModal, ReceiptModal, StatementModal } from "../components/docmodals";
+import ReflectiveCard from "../components/reactbits/ReflectiveCard";
 import { inr, qty, fmtDateFull, waLink, reminderMessage, METHOD_LABEL } from "../lib/format";
 import { customerBalance, monthSummary, milkForMonth, monthNow, addMonths, endOfMonth, shiftDate, todayISO, billLive, monthLabel, customerLedger } from "../lib/calc";
 import type { Bill, Payment } from "../lib/types";
 
 export default function CustomerProfile() {
   const db = useDb();
-  const { params, nav, canDo, generateBills, toast } = useApp();
+  const { params, nav, canDo, generateBills, toast, theme } = useApp();
   const c = db.customers.find((x) => x.id === params.id);
   const [tab, setTab] = useState("overview");
   const [month, setMonth] = useState(monthNow());
@@ -18,6 +19,7 @@ export default function CustomerProfile() {
   const [receipt, setReceipt] = useState<{ p: Payment; prev: number; rem: number } | null>(null);
   const [stmtOpen, setStmtOpen] = useState(false);
   const [stmtView, setStmtView] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
   const [stmtFrom, setStmtFrom] = useState(`${monthNow()}-01`);
   const [stmtTo, setStmtTo] = useState(todayISO());
 
@@ -70,6 +72,9 @@ export default function CustomerProfile() {
             <p className={`num font-display font-bold text-[28px] leading-tight ${data.balance > 0 ? "text-bad-600 dark:text-red-300" : "text-ok-600"}`}>{inr(data.balance)}</p>
           </div>
           <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+            <Btn variant="outline" onClick={() => setCardOpen(true)}>
+              <CreditCard size={14} /> Khata Card
+            </Btn>
             <Btn variant="soft" onClick={() => data.balance > 0 ? window.open(waLink(c.mobile, reminderMessage(db.settings, c, data.balance, monthNow())), "_blank") : toast(`${c.name} has no pending balance`, "info")}>
               <MessageCircle size={14} /> WhatsApp
             </Btn>
@@ -292,6 +297,24 @@ export default function CustomerProfile() {
         const rows = customerLedger(db, c.id, stmtFrom, stmtTo);
         return <StatementModal rows={rows} customer={c} settings={db.settings} from={stmtFrom} to={stmtTo} opening={rows[0].balance} closing={rows[rows.length - 1].balance} onClose={() => setStmtView(false)} />;
       })()}
+      <Modal open={cardOpen} onClose={() => setCardOpen(false)} title={`${c.name} — Khata Pass`} sub="Interactive verified store membership card">
+        <div className="flex justify-center py-2">
+          <ReflectiveCard
+            name={c.name}
+            role={c.defaultMilkQty > 0 ? `Daily Plan: ${c.defaultMilkQty} L/day` : "General Store Member"}
+            badge={db.settings.shopName}
+            status={c.active ? "Active" : "Inactive"}
+            statusColor={c.active ? "#22c55e" : "#94a3b8"}
+            idLabel="Account Code & Mobile"
+            idValue={`${c.code} · ${c.mobile}`}
+            theme={theme}
+            tint={theme === "dark" ? "#a7f3d0" : "#ffffff"}
+            width={320}
+            height={300}
+            radius={20}
+          />
+        </div>
+      </Modal>
     </div>
   );
 }

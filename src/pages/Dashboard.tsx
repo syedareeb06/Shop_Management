@@ -8,6 +8,8 @@ import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
 import { StatCard, Card, CardHead, Badge, Avatar, Btn } from "../components/ui";
 import { SalesChart, MethodDonut, LitreArea } from "../components/charts";
+import MagicBento from "../components/reactbits/MagicBento";
+import AnimatedList from "../components/reactbits/AnimatedList";
 import { inr, qty, fmtDate } from "../lib/format";
 import {
   todayISO, monthNow, salesOn, salesSeries, methodSplit, outstandingByCustomer,
@@ -16,8 +18,9 @@ import {
 
 export default function Dashboard() {
   const db = useDb();
-  const { nav, canDo, currentUser } = useApp();
+  const { nav, canDo, currentUser, theme } = useApp();
   const user = currentUser();
+  const dark = theme === "dark";
   const t = todayISO();
   const m = monthNow();
 
@@ -206,71 +209,121 @@ export default function Dashboard() {
         <Card>
           <CardHead title="Top Receivables" sub="Customers with highest pending balance" right={<button className="text-xs font-semibold text-pine-600 dark:text-pine-300 hover:underline" onClick={() => nav("customers")}>View all</button>} />
           <div className="px-2 pb-2">
-            {d.top.length === 0 && (
+            {d.top.length === 0 ? (
               <div className="py-6 px-3 text-center">
                 <CheckCircle2 size={20} className="mx-auto text-ok-500 mb-1" />
                 <p className="text-xs text-mute dark:text-dmute">All customer accounts are settled.</p>
               </div>
+            ) : (
+              <AnimatedList
+                items={d.top}
+                keyExtractor={({ customer }) => customer.id}
+                onItemSelect={({ customer }) => nav("customer", { id: customer.id })}
+                renderItem={({ customer: c, balance }) => (
+                  <div className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors text-left group">
+                    <Avatar name={c.name} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-semibold truncate group-hover:text-pine-700 dark:group-hover:text-pine-300">{c.name}</span>
+                      <span className="block text-[11px] text-mute dark:text-dmute num">{c.code} · {c.mobile}</span>
+                    </span>
+                    <span className="num font-bold text-[13.5px] text-bad-600 dark:text-red-300">{inr(balance)}</span>
+                    <ArrowUpRight size={14} className="text-mute group-hover:text-pine-600 transition-colors" />
+                  </div>
+                )}
+              />
             )}
-            {d.top.map(({ customer: c, balance }) => (
-              <button key={c.id} onClick={() => nav("customer", { id: c.id })} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors text-left group">
-                <Avatar name={c.name} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-semibold truncate group-hover:text-pine-700 dark:group-hover:text-pine-300">{c.name}</span>
-                  <span className="block text-[11px] text-mute dark:text-dmute num">{c.code} · {c.mobile}</span>
-                </span>
-                <span className="num font-bold text-[13.5px] text-bad-600 dark:text-red-300">{inr(balance)}</span>
-                <ArrowUpRight size={14} className="text-mute group-hover:text-pine-600 transition-colors" />
-              </button>
-            ))}
           </div>
         </Card>
 
         <Card>
           <CardHead title="Low Stock Alerts" sub="Items at or below minimum threshold" right={d.low.length > 0 ? <Badge tone="bad">{d.low.length} alert{d.low.length > 1 ? "s" : ""}</Badge> : <Badge tone="ok">Optimal</Badge>} />
           <div className="px-2 pb-2">
-            {d.low.length === 0 && (
+            {d.low.length === 0 ? (
               <div className="py-6 px-3 text-center">
                 <CheckCircle2 size={20} className="mx-auto text-ok-500 mb-1" />
                 <p className="text-xs text-mute dark:text-dmute">All products are above minimum stock levels.</p>
               </div>
+            ) : (
+              <AnimatedList
+                items={d.low}
+                keyExtractor={(p) => p.id}
+                onItemSelect={() => nav("products", { tab: "inventory" })}
+                renderItem={(p) => (
+                  <div className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors text-left">
+                    <span className="p-2 rounded-lg bg-bad-100 text-bad-600 dark:bg-bad-500/15 dark:text-red-300 shrink-0"><AlertTriangle size={15} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-semibold truncate">{p.name}</span>
+                      <span className="block text-[11px] text-mute dark:text-dmute">Min {p.minStock} {p.unit}</span>
+                    </span>
+                    <span className="text-right">
+                      <span className="num block font-bold text-[13.5px] text-bad-600 dark:text-red-300">{qty(p.stock)} {p.unit}</span>
+                      <span className="block text-[10px] uppercase tracking-wider text-mute">remaining</span>
+                    </span>
+                  </div>
+                )}
+              />
             )}
-            {d.low.map((p) => (
-              <button key={p.id} onClick={() => nav("products", { tab: "inventory" })} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors text-left">
-                <span className="p-2 rounded-lg bg-bad-100 text-bad-600 dark:bg-bad-500/15 dark:text-red-300 shrink-0"><AlertTriangle size={15} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-semibold truncate">{p.name}</span>
-                  <span className="block text-[11px] text-mute dark:text-dmute">Min {p.minStock} {p.unit}</span>
-                </span>
-                <span className="text-right">
-                  <span className="num block font-bold text-[13.5px] text-bad-600 dark:text-red-300">{qty(p.stock)} {p.unit}</span>
-                  <span className="block text-[10px] uppercase tracking-wider text-mute">remaining</span>
-                </span>
-              </button>
-            ))}
           </div>
         </Card>
 
         <Card>
           <CardHead title="Recent Collections" sub="Latest customer payments logged" right={<button className="text-xs font-semibold text-pine-600 dark:text-pine-300 hover:underline" onClick={() => nav("sales", { tab: "payments" })}>View all</button>} />
           <div className="px-2 pb-2">
-            {d.recentPayments.map((p) => {
-              const c = db.customers.find((x) => x.id === p.customerId);
-              return (
-                <div key={p.id} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-pine-50/50 dark:hover:bg-dcard2/50 transition-colors">
-                  <span className="p-1.5 rounded-lg bg-ok-100 text-ok-600 dark:bg-ok-500/15 dark:text-emerald-300 shrink-0">
-                    {p.method === "upi" ? <Smartphone size={13} /> : p.method === "bank" ? <Landmark size={13} /> : <Banknote size={13} />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold truncate">{c?.name}</span>
-                    <span className="block text-[11px] text-mute dark:text-dmute">{fmtDate(p.date)} · {p.method.toUpperCase()}{p.ref ? ` · ${p.ref}` : ""}</span>
-                  </span>
-                  <span className="num font-bold text-[13.5px] text-ok-600 dark:text-emerald-300">+{inr(p.amount)}</span>
-                </div>
-              );
-            })}
+            <AnimatedList
+              items={d.recentPayments}
+              keyExtractor={(p) => p.id}
+              onItemSelect={() => nav("sales", { tab: "payments" })}
+              renderItem={(p) => {
+                const c = db.customers.find((x) => x.id === p.customerId);
+                return (
+                  <div className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-pine-50/50 dark:hover:bg-dcard2/50 transition-colors">
+                    <span className="p-1.5 rounded-lg bg-ok-100 text-ok-600 dark:bg-ok-500/15 dark:text-emerald-300 shrink-0">
+                      {p.method === "upi" ? <Smartphone size={13} /> : p.method === "bank" ? <Landmark size={13} /> : <Banknote size={13} />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-semibold truncate">{c?.name}</span>
+                      <span className="block text-[11px] text-mute dark:text-dmute">{fmtDate(p.date)} · {p.method.toUpperCase()}{p.ref ? ` · ${p.ref}` : ""}</span>
+                    </span>
+                    <span className="num font-bold text-[13.5px] text-ok-600 dark:text-emerald-300">+{inr(p.amount)}</span>
+                  </div>
+                );
+              }}
+            />
           </div>
         </Card>
+      </div>
+
+      {/* Store Operations MagicBento */}
+      <div className="mt-5">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h2 className="font-display font-bold text-[16px] tracking-tight">Store Operations Hub</h2>
+            <p className="text-xs text-mute dark:text-dmute">Interactive shortcuts across analytics, billing, WhatsApp, and ledger security</p>
+          </div>
+        </div>
+        <MagicBento
+          theme={dark ? "dark" : "light"}
+          glowColor={dark ? "#34d399" : "#12603f"}
+          columns={4}
+          rowHeight={188}
+          gap={12}
+          radius={16}
+          enableBorderGlow
+          enableSpotlight
+          spotlightRadius={280}
+          enableStars={dark}
+          particleCount={16}
+          enableTilt
+          clickEffect
+          items={[
+            { label: "P&L Live", title: "Revenue Curve", description: "Scrub daily sales performance & margins", visual: "analytics", onClick: () => nav("reports", { tab: "pnl" }) },
+            { label: "Cash & UPI", title: "Weekly Collections", description: "Track cash, UPI & bank settlements", visual: "dashboard", onClick: () => nav("sales", { tab: "payments" }) },
+            { label: "Shared Khata", title: "Live Store Ledger", description: "Daily milk sheets, credit purchases, and customer balances synced across staff roles", visual: "collaboration", colSpan: 2, rowSpan: 2, onClick: () => nav("milk") },
+            { label: "Month-End", title: "Automated Billing", description: "One-click monthly bill snapshots with historical milk rate protection", visual: "automation", colSpan: 2, rowSpan: 2, onClick: () => nav("billing") },
+            { label: "Outreach & Export", title: "WhatsApp & Excel", description: "Send bills & export .xlsx reports", visual: "integration", onClick: () => nav("whatsapp") },
+            { label: "Audit & Access", title: "Role Protection", description: "Owner, staff & read-only portal guard", visual: "security", onClick: () => nav("audit") },
+          ]}
+        />
       </div>
 
       {/* quick secondary links & audit strip */}

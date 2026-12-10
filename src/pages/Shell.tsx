@@ -8,6 +8,7 @@ import { useApp, useDb } from "../lib/store";
 import { can, notices, customerBalance, lowStock, dayCash, todayISO, type Notice } from "../lib/calc";
 import { cx, Badge, Avatar, Toasts, Btn } from "../components/ui";
 import FluxLines from "../components/FluxLines";
+import AnimatedList from "../components/reactbits/AnimatedList";
 import { inr } from "../lib/format";
 import type { Perm } from "../lib/types";
 
@@ -203,19 +204,24 @@ function NotifBell() {
               <p className="text-[11px] text-mute dark:text-dmute mt-0.5">No alerts or pending actions right now.</p>
             </div>
           )}
-          <div className="max-h-[320px] overflow-y-auto">
-            {list.map((n) => (
-              <button key={n.id} onClick={() => { nav(n.route, n.params ?? {}); setOpen(false); }}
-                className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 text-left transition-colors">
-                <span className={cx("w-2 h-2 rounded-full mt-1.5 shrink-0", toneDot[n.tone])} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-semibold leading-tight">{n.title}</span>
-                  <span className="block text-[11px] text-mute dark:text-dmute mt-0.5 truncate">{n.sub}</span>
-                </span>
-                <ChevronRight size={13} className="ml-auto mt-1 text-mute shrink-0" />
-              </button>
-            ))}
-          </div>
+          {list.length > 0 && (
+            <AnimatedList
+              items={list}
+              keyExtractor={(n) => n.id}
+              maxHeight="320px"
+              onItemSelect={(n) => { nav(n.route, n.params ?? {}); setOpen(false); }}
+              renderItem={(n) => (
+                <div className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 text-left transition-colors">
+                  <span className={cx("w-2 h-2 rounded-full mt-1.5 shrink-0", toneDot[n.tone])} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold leading-tight">{n.title}</span>
+                    <span className="block text-[11px] text-mute dark:text-dmute mt-0.5 truncate">{n.sub}</span>
+                  </span>
+                  <ChevronRight size={13} className="ml-auto mt-1 text-mute shrink-0" />
+                </div>
+              )}
+            />
+          )}
         </div>
       )}
     </div>

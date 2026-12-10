@@ -1,4 +1,4 @@
-import { Milk } from "lucide-react";
+import CrystalizedBall from "./reactbits/CrystalizedBall";
 
 /** Branded splash / transition loader for Bilal Dairy & General Store (ShopKhata). */
 export default function LoadingScreen({ label = "Loading ledger…" }: { label?: string }) {
@@ -9,16 +9,9 @@ export default function LoadingScreen({ label = "Loading ledger…" }: { label?:
       <div className="absolute w-48 h-48 rounded-full bg-cream-500/12 blur-2xl pointer-events-none" />
 
       <div className="relative flex flex-col items-center">
-        {/* Orbiting ring + emblem */}
-        <div className="relative w-20 h-20 flex items-center justify-center">
-          <span className="absolute inset-0 rounded-full border-2 border-white/10" />
-          <span className="absolute inset-0 rounded-full border-2 border-transparent border-t-cream-400 border-r-emerald-400 animate-spin" style={{ animationDuration: "1.05s" }} />
-          <span className="w-12 h-12 rounded-2xl bg-cream-500 text-pine-950 flex items-center justify-center shadow-lg shadow-pine-950/60 animate-pulse">
-            <Milk size={24} />
-          </span>
-        </div>
+        <CrystalizedBall size={88} speed={1.1} />
 
-        <p className="font-display font-bold text-lg tracking-tight mt-5">Bilal Dairy &amp; General Store</p>
+        <p className="font-display font-bold text-lg tracking-tight mt-3">Bilal Dairy &amp; General Store</p>
         <p className="text-[11.5px] text-pine-300 mt-1 tracking-wide">{label}</p>
 
         {/* Smooth indeterminate bar */}

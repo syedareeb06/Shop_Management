@@ -4,6 +4,9 @@ import { useApp, useDb } from "../lib/store";
 import { Card, Badge, StatusBadge, MonthNav, Avatar, TableWrap, EmptyState, Toasts, cx } from "../components/ui";
 import { BillModal } from "../components/docmodals";
 import FluxLines from "../components/FluxLines";
+import ReflectiveCard from "../components/reactbits/ReflectiveCard";
+import ScrollStack from "../components/reactbits/ScrollStack";
+import AnimatedList from "../components/reactbits/AnimatedList";
 import { inr, qty, fmtDateFull, waLink, reminderMessage, METHOD_LABEL } from "../lib/format";
 import { customerBalance, monthSummary, monthNow, monthLabel, todayISO, billLive, shiftDate } from "../lib/calc";
 import type { Bill } from "../lib/types";
@@ -121,13 +124,20 @@ export default function CustomerPortal() {
             <Badge tone="info">read-only</Badge>
           </div>
           <div className="px-2 pb-2">
-            {data.history.slice(0, 7).map((h, i) => (
-              <div key={i} className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2">
-                <div className="min-w-0"><p className="text-[13px] font-medium truncate">{h.desc}</p><p className="text-[11px] text-mute num">{fmtDateFull(h.date)}</p></div>
-                <span className={cx("num font-bold text-[13.5px]", h.credit ? "text-ok-600" : "")}>{h.credit ? `+${inr(h.credit)}` : inr(h.debit)}</span>
-              </div>
-            ))}
-            {data.history.length === 0 && <EmptyState title="No activity yet" />}
+            {data.history.length === 0 ? (
+              <EmptyState title="No activity yet" />
+            ) : (
+              <AnimatedList
+                items={data.history.slice(0, 7)}
+                keyExtractor={(_, i) => i}
+                renderItem={(h) => (
+                  <div className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2">
+                    <div className="min-w-0"><p className="text-[13px] font-medium truncate">{h.desc}</p><p className="text-[11px] text-mute num">{fmtDateFull(h.date)}</p></div>
+                    <span className={cx("num font-bold text-[13.5px]", h.credit ? "text-ok-600" : "")}>{h.credit ? `+${inr(h.credit)}` : inr(h.debit)}</span>
+                  </div>
+                )}
+              />
+            )}
           </div>
         </Card>
       </div>
@@ -193,24 +203,28 @@ export default function CustomerPortal() {
     bills: (
       <div className="space-y-3">
         {data.bills.length === 0 && <Card><EmptyState title="No bills yet" sub="The shop generates your monthly bill at the start of each month." /></Card>}
-        {data.bills.map((b) => {
-          const live = billLive(db, b);
-          return (
-            <button key={b.id} onClick={() => setViewBill(b)} className="w-full card card-hover p-4 text-left anim-rise">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="p-2.5 rounded-xl bg-pine-100 text-pine-700 dark:bg-pine-900/50 dark:text-pine-200"><Receipt size={17} /></span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-display font-semibold text-[15px]">{monthLabel(b.month)}</p>
-                  <p className="text-[12px] text-mute dark:text-dmute">Milk {b.milkLitres} L · Total {inr(b.total)} · Paid {inr(live.paid)}</p>
-                </div>
-                <div className="text-right">
-                  <StatusBadge status={live.status} />
-                  <p className={cx("num font-bold text-[16px] mt-1", live.remaining > 0 ? "text-bad-600 dark:text-red-300" : "text-ok-600")}>{inr(Math.max(0, live.remaining))}</p>
-                </div>
-              </div>
-            </button>
-          );
-        })}
+        {data.bills.length > 0 && (
+          <ScrollStack itemGap={12} stickyTop={124}>
+            {data.bills.map((b) => {
+              const live = billLive(db, b);
+              return (
+                <button key={b.id} onClick={() => setViewBill(b)} className="w-full card card-hover p-4 text-left">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="p-2.5 rounded-xl bg-pine-100 text-pine-700 dark:bg-pine-900/50 dark:text-pine-200"><Receipt size={17} /></span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-display font-semibold text-[15px]">{monthLabel(b.month)}</p>
+                      <p className="text-[12px] text-mute dark:text-dmute">Milk {b.milkLitres} L · Total {inr(b.total)} · Paid {inr(live.paid)}</p>
+                    </div>
+                    <div className="text-right">
+                      <StatusBadge status={live.status} />
+                      <p className={cx("num font-bold text-[16px] mt-1", live.remaining > 0 ? "text-bad-600 dark:text-red-300" : "text-ok-600")}>{inr(Math.max(0, live.remaining))}</p>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </ScrollStack>
+        )}
       </div>
     ),
     history: (
@@ -229,22 +243,38 @@ export default function CustomerPortal() {
       </Card>
     ),
     profile: (
-      <Card className="p-5 max-w-lg">
-        <div className="flex items-center gap-4">
-          <Avatar name={c.name} size={56} />
-          <div><h3 className="font-display font-bold text-lg">{c.name}</h3><p className="text-[13px] text-mute num">{c.code} · customer since {fmtDateFull(c.createdAt)}</p></div>
-        </div>
-        <div className="mt-4 space-y-2.5 text-[13.5px]">
-          <div className="flex justify-between py-2 border-b border-line dark:border-dline"><span className="text-mute">Mobile</span><span className="num font-semibold">{c.mobile}</span></div>
-          <div className="flex justify-between py-2 border-b border-line dark:border-dline"><span className="text-mute">Address</span><span className="font-medium text-right max-w-[60%]">{c.address || "—"}</span></div>
-          <div className="flex justify-between py-2 border-b border-line dark:border-dline"><span className="text-mute">Daily milk plan</span><span className="num font-semibold">{c.defaultMilkQty > 0 ? `${c.defaultMilkQty} L/day` : "—"}</span></div>
-          <div className="flex justify-between py-2"><span className="text-mute">Portal access</span><Badge tone="ok">Approved — read only</Badge></div>
-        </div>
-        <div className="mt-4 rounded-[10px] bg-info-100 dark:bg-info-500/10 text-info-600 dark:text-sky-300 text-[12px] px-3.5 py-3 flex gap-2">
-          <ShieldCheck size={15} className="shrink-0 mt-0.5" />
-          For your security, this portal is view-only. Milk entries, payments and bills can only be changed by the shop. Spot a mistake? Message us and we'll fix it.
-        </div>
-      </Card>
+      <div className="grid md:grid-cols-[320px_1fr] gap-5 items-start">
+        <ReflectiveCard
+          name={c.name}
+          role={c.defaultMilkQty > 0 ? `Daily Plan: ${c.defaultMilkQty} L/day` : "General Store Member"}
+          badge="Bilal Dairy Member"
+          status={c.active ? "Active" : "Inactive"}
+          statusColor={c.active ? "#22c55e" : "#94a3b8"}
+          idLabel="Customer Code & Mobile"
+          idValue={`${c.code} · ${c.mobile}`}
+          theme={theme}
+          tint={theme === "dark" ? "#a7f3d0" : "#ffffff"}
+          width={320}
+          height={310}
+          radius={20}
+        />
+        <Card className="p-5">
+          <div className="flex items-center gap-4">
+            <Avatar name={c.name} size={56} />
+            <div><h3 className="font-display font-bold text-lg">{c.name}</h3><p className="text-[13px] text-mute num">{c.code} · customer since {fmtDateFull(c.createdAt)}</p></div>
+          </div>
+          <div className="mt-4 space-y-2.5 text-[13.5px]">
+            <div className="flex justify-between py-2 border-b border-line dark:border-dline"><span className="text-mute">Mobile</span><span className="num font-semibold">{c.mobile}</span></div>
+            <div className="flex justify-between py-2 border-b border-line dark:border-dline"><span className="text-mute">Address</span><span className="font-medium text-right max-w-[60%]">{c.address || "—"}</span></div>
+            <div className="flex justify-between py-2 border-b border-line dark:border-dline"><span className="text-mute">Daily milk plan</span><span className="num font-semibold">{c.defaultMilkQty > 0 ? `${c.defaultMilkQty} L/day` : "—"}</span></div>
+            <div className="flex justify-between py-2"><span className="text-mute">Portal access</span><Badge tone="ok">Approved — read only</Badge></div>
+          </div>
+          <div className="mt-4 rounded-[10px] bg-info-100 dark:bg-info-500/10 text-info-600 dark:text-sky-300 text-[12px] px-3.5 py-3 flex gap-2">
+            <ShieldCheck size={15} className="shrink-0 mt-0.5" />
+            For your security, this portal is view-only. Milk entries, payments and bills can only be changed by the shop. Spot a mistake? Message us and we'll fix it.
+          </div>
+        </Card>
+      </div>
     ),
   } as Record<string, React.ReactNode>;
 
