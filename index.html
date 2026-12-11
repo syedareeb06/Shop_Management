@@ -17,14 +17,7 @@
       rel="stylesheet"
     />
     <title>Bilal Dairy &amp; General Store — ShopKhata</title>
-    <script>
-      try {
-        var t = localStorage.getItem("shopkhata_theme");
-        if (t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-          document.documentElement.classList.add("dark");
-        }
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

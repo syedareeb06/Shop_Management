@@ -5,6 +5,7 @@ import { PageHead } from "./Shell";
 import { Btn, Badge, StatusBadge, Modal, Field, SearchBox, TableWrap, Avatar, Pagination, EmptyState, Confirm } from "../components/ui";
 import { inr, waLink, reminderMessage } from "../lib/format";
 import { customerBalance, monthSummary, monthNow } from "../lib/calc";
+import { openSafeExternal } from "../lib/sanitize";
 import type { Customer } from "../lib/types";
 
 function CustomerForm({ open, onClose, editing }: { open: boolean; onClose: () => void; editing?: Customer }) {
@@ -119,7 +120,7 @@ export default function Customers() {
                     </td>
                     <td>
                       <div className="flex items-center justify-end gap-1">
-                        <button type="button" aria-label={`Send WhatsApp reminder to ${c.name}`} title="Open WhatsApp" onClick={() => balance > 0 ? window.open(waLink(c.mobile, reminderMessage(db.settings, c, balance, monthNow())), "_blank") : toast(`${c.name} has no pending balance`, "info")}
+                        <button type="button" aria-label={`Send WhatsApp reminder to ${c.name}`} title="Open WhatsApp" onClick={() => balance > 0 ? openSafeExternal(waLink(c.mobile, reminderMessage(db.settings, c, balance, monthNow()))) : toast(`${c.name} has no pending balance`, "info")}
                           className="p-2 rounded-lg text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15 transition-colors cursor-pointer"><MessageCircle size={15} /></button>
                         {manage && (
                           <button type="button" aria-label={`Edit ${c.name}`} title="Edit customer" onClick={() => setForm({ open: true, editing: c })}

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { hashPassword, isHashedPassword, verifyPassword } from "../auth";
+import { hashPassword, isHashedPassword, verifyPassword, checkLoginRateLimit, recordLoginFailure, clearLoginFailures } from "../auth";
+import { cleanText, cleanPhone, sanitizeSpreadsheetCell } from "../sanitize";
 import { buildSeed, normalizeDb } from "../seed";
 import {
   customerBalance,
@@ -178,6 +179,36 @@ describe("shop ledger math & permissions (calc.ts)", () => {
     expect("accessRequests" in cleaned).toBe(false);
     expect(cleaned.users).toHaveLength(1);
     expect(cleaned.users[0].role).toBe("owner");
+  });
+});
+
+describe("input sanitization & login rate limiting", () => {
+  it("strips control characters, bidi overrides, and oversized strings", () => {
+    expect(cleanText("  Bilal\u0000\u202EDairy\nStore  ")).toBe("BilalDairy Store");
+    expect(cleanPhone("+91 (987) 654-3210")).toBe("919876543210");
+  });
+
+  it("neutralizes spreadsheet formula injection in exports", () => {
+    expect(sanitizeSpreadsheetCell("=CMD|' /C calc'!A0")).toBe("'=CMD|' /C calc'!A0");
+    expect(sanitizeSpreadsheetCell("+1234")).toBe("'+1234");
+    expect(sanitizeSpreadsheetCell("@SUM(A1)")).toBe("'@SUM(A1)");
+    expect(sanitizeSpreadsheetCell("Normal Milk Name")).toBe("Normal Milk Name");
+    expect(sanitizeSpreadsheetCell(125)).toBe(125);
+  });
+
+  it("enforces exponential cooldown after 5 failed logins and clears on success", () => {
+    const bucket = "test_rl_bucket";
+    clearLoginFailures(bucket);
+    const t0 = 1_000_000;
+    for (let i = 0; i < 4; i++) {
+      expect(recordLoginFailure(bucket, t0).locked).toBe(false);
+    }
+    const fifth = recordLoginFailure(bucket, t0);
+    expect(fifth.locked).toBe(true);
+    expect(fifth.remainingSeconds).toBe(30);
+    expect(checkLoginRateLimit(bucket, t0 + 10_000).blocked).toBe(true);
+    clearLoginFailures(bucket);
+    expect(checkLoginRateLimit(bucket, t0 + 10_000).blocked).toBe(false);
   });
 });
 

@@ -3,7 +3,8 @@ import { persist } from "zustand/middleware";
 import type { DB, User, Role, PayMethod, Settings, MilkReceipt } from "./types";
 import type { Lang } from "./i18n";
 import { buildSeed, normalizeDb } from "./seed";
-import { hashPassword, verifyPassword } from "./auth";
+import { hashPassword, verifyPassword, checkLoginRateLimit, recordLoginFailure, clearLoginFailures } from "./auth";
+import { cleanText, cleanMultiline, cleanPhone } from "./sanitize";
 import {
   can, canEditMilkDate, rateForDate, round2, todayISO, monthNow, daysInMonth, pad, buildBill, dayCash, endOfMonth,
 } from "./calc";
@@ -156,12 +157,21 @@ export const useApp = create<AppState>()(
         dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
         login: async (username, password) => {
-          const u = get().db.users.find((x) => x.username.toLowerCase() === username.trim().toLowerCase());
-          if (!u) return "Invalid username or password.";
+          const rl = checkLoginRateLimit("staff_login");
+          if (rl.blocked) return `Too many failed attempts. Try again in ${rl.remainingSeconds}s.`;
+          const u = get().db.users.find((x) => x.username.toLowerCase() === cleanText(username, 80).toLowerCase());
+          if (!u) {
+            const failInfo = recordLoginFailure("staff_login");
+            return failInfo.locked ? `Invalid username or password. Too many attempts — locked for ${failInfo.remainingSeconds}s.` : "Invalid username or password.";
+          }
           if (!u.active) return "This account has been disabled. Contact the shop owner.";
           if (!u.password) return "Owner password is not set yet. Finish setup first.";
           const check = await verifyPassword(password, u.password);
-          if (!check.ok) return "Invalid username or password.";
+          if (!check.ok) {
+            const failInfo = recordLoginFailure("staff_login");
+            return failInfo.locked ? `Invalid username or password. Too many attempts — locked for ${failInfo.remainingSeconds}s.` : "Invalid username or password.";
+          }
+          clearLoginFailures("staff_login");
           if (check.needsUpgrade) {
             const hashed = await hashPassword(password);
             set((s) => ({
@@ -202,15 +212,23 @@ export const useApp = create<AppState>()(
         saveCustomer: (data, id) => {
           if (!guard("customers.manage")) return false;
           const db = get().db;
+          const clean = {
+            ...data,
+            name: cleanText(data.name, 100),
+            mobile: cleanPhone(data.mobile, 10),
+            address: cleanText(data.address, 250),
+            notes: cleanMultiline(data.notes, 500),
+          };
+          if (clean.name.length < 2) { get().toast("Enter customer name", "bad"); return false; }
           if (id) {
-            set((s) => ({ db: { ...s.db, customers: s.db.customers.map((c) => (c.id === id ? { ...c, ...data } : c)) } }));
-            log("UPDATE", "customer", id, `Edited ${data.name}`);
+            set((s) => ({ db: { ...s.db, customers: s.db.customers.map((c) => (c.id === id ? { ...c, ...clean } : c)) } }));
+            log("UPDATE", "customer", id, `Edited ${clean.name}`);
           } else {
             const code = nextCode("C", db.customers.map((c) => c.code));
             set((s) => ({
-              db: { ...s.db, customers: [...s.db.customers, { id: uid(), code, name: data.name, mobile: data.mobile, address: data.address ?? "", active: true, openingBalance: data.openingBalance ?? 0, defaultMilkQty: data.defaultMilkQty ?? 0, notes: data.notes ?? "", createdAt: todayISO() }] },
+              db: { ...s.db, customers: [...s.db.customers, { id: uid(), code, name: clean.name, mobile: clean.mobile, address: clean.address, active: true, openingBalance: data.openingBalance ?? 0, defaultMilkQty: data.defaultMilkQty ?? 0, notes: clean.notes, createdAt: todayISO() }] },
             }));
-            log("CREATE", "customer", code, `Added customer ${data.name}`);
+            log("CREATE", "customer", code, `Added customer ${clean.name}`);
           }
           get().toast(id ? "Customer updated" : "Customer added", "ok");
           return true;
@@ -304,17 +322,24 @@ export const useApp = create<AppState>()(
         saveProduct: (data, id) => {
           if (!guard("products.manage")) return false;
           const db = get().db;
+          const clean = {
+            ...data,
+            name: cleanText(data.name, 100),
+            unit: cleanText(data.unit ?? "pc", 20) || "pc",
+            description: cleanMultiline(data.description, 400),
+          };
+          if (!clean.name) { get().toast("Enter product name", "bad"); return false; }
           if (id) {
             const old = db.products.find((p) => p.id === id)!;
-            if (old.price !== data.price) {
-              set((s) => ({ db: { ...s.db, priceHistory: [{ id: uid(), productId: id, date: todayISO(), oldPrice: old.price, newPrice: data.price!, by: actor()?.name ?? "" }, ...s.db.priceHistory] } }));
-              log("UPDATE", "product_price", id, `${data.name}: ₹${old.price} → ₹${data.price} (old transactions keep old price)`);
+            if (old.price !== clean.price) {
+              set((s) => ({ db: { ...s.db, priceHistory: [{ id: uid(), productId: id, date: todayISO(), oldPrice: old.price, newPrice: clean.price!, by: actor()?.name ?? "" }, ...s.db.priceHistory] } }));
+              log("UPDATE", "product_price", id, `${clean.name}: ₹${old.price} → ₹${clean.price} (old transactions keep old price)`);
             }
-            set((s) => ({ db: { ...s.db, products: s.db.products.map((p) => (p.id === id ? { ...p, ...data } : p)) } }));
-            if (old.price === data.price) log("UPDATE", "product", id, `Edited ${data.name}`);
+            set((s) => ({ db: { ...s.db, products: s.db.products.map((p) => (p.id === id ? { ...p, ...clean } : p)) } }));
+            if (old.price === clean.price) log("UPDATE", "product", id, `Edited ${clean.name}`);
           } else {
-            set((s) => ({ db: { ...s.db, products: [...s.db.products, { id: uid(), name: data.name, categoryId: data.categoryId, unit: data.unit, price: data.price, costPrice: data.costPrice ?? 0, stock: data.stock ?? 0, minStock: data.minStock ?? 0, active: true, description: data.description ?? "" }] } }));
-            log("CREATE", "product", data.name, `Added product ${data.name} @ ₹${data.price}/${data.unit}`);
+            set((s) => ({ db: { ...s.db, products: [...s.db.products, { id: uid(), name: clean.name, categoryId: clean.categoryId, unit: clean.unit, price: clean.price, costPrice: clean.costPrice ?? 0, stock: clean.stock ?? 0, minStock: clean.minStock ?? 0, active: true, description: clean.description }] } }));
+            log("CREATE", "product", clean.name, `Added product ${clean.name} @ ₹${clean.price}/${clean.unit}`);
           }
           get().toast(id ? "Product updated" : "Product added", "ok");
           return true;
@@ -368,11 +393,12 @@ export const useApp = create<AppState>()(
         },
         addOtherCharge: (d) => {
           if (!guard("charges.record")) return false;
-          if (d.amount <= 0 || !d.description.trim()) { get().toast("Enter a description and a positive amount", "bad"); return false; }
+          const desc = cleanText(d.description, 200);
+          if (d.amount <= 0 || !desc) { get().toast("Enter a description and a positive amount", "bad"); return false; }
           const c = get().db.customers.find((x) => x.id === d.customerId);
-          const charge = { id: uid(), ...d, by: actor()?.username ?? "" };
+          const charge = { id: uid(), ...d, description: desc, note: cleanMultiline(d.note, 400), by: actor()?.username ?? "" };
           set((s) => ({ db: { ...s.db, otherCharges: [...s.db.otherCharges, charge] } }));
-          log("CREATE", "other_charge", charge.id, `${c?.name}: ${d.description} — ₹${d.amount}`);
+          log("CREATE", "other_charge", charge.id, `${c?.name}: ${desc} — ₹${d.amount}`);
           get().toast(`Charge of ₹${d.amount.toLocaleString("en-IN")} added to ${c?.name}`, "ok");
           return true;
         },
@@ -380,9 +406,10 @@ export const useApp = create<AppState>()(
           if (!guard("payments.record")) return false;
           if (d.amount <= 0) { get().toast("Enter a valid amount", "bad"); return false; }
           const c = get().db.customers.find((x) => x.id === d.customerId);
-          const payment = { id: uid(), ...d, by: actor()?.username ?? "" };
+          const ref = cleanText(d.ref, 80);
+          const payment = { id: uid(), ...d, ref, note: cleanMultiline(d.note, 400), by: actor()?.username ?? "" };
           set((s) => ({ db: { ...s.db, payments: [...s.db.payments, payment] } }));
-          log("CREATE", "payment", payment.id, `₹${d.amount} from ${c?.name} (${d.method.toUpperCase()}${d.ref ? " " + d.ref : ""})`);
+          log("CREATE", "payment", payment.id, `₹${d.amount} from ${c?.name} (${d.method.toUpperCase()}${ref ? " " + ref : ""})`);
           get().toast(`Payment of ₹${d.amount.toLocaleString("en-IN")} recorded for ${c?.name}`, "ok");
           return true;
         },
@@ -441,13 +468,22 @@ export const useApp = create<AppState>()(
         saveSupplier: (data, id) => {
           if (!guard("suppliers.manage")) return false;
           const db = get().db;
+          const clean = {
+            ...data,
+            name: cleanText(data.name, 100),
+            mobile: cleanPhone(data.mobile, 10),
+            address: cleanText(data.address, 250),
+            products: cleanText(data.products, 160),
+            notes: cleanMultiline(data.notes, 500),
+          };
+          if (!clean.name) { get().toast("Enter supplier name", "bad"); return false; }
           if (id) {
-            set((s) => ({ db: { ...s.db, suppliers: s.db.suppliers.map((x) => (x.id === id ? { ...x, ...data } : x)) } }));
-            log("UPDATE", "supplier", id, `Edited ${data.name}`);
+            set((s) => ({ db: { ...s.db, suppliers: s.db.suppliers.map((x) => (x.id === id ? { ...x, ...clean } : x)) } }));
+            log("UPDATE", "supplier", id, `Edited ${clean.name}`);
           } else {
             const code = nextCode("S", db.suppliers.map((x) => x.code));
-            set((s) => ({ db: { ...s.db, suppliers: [...s.db.suppliers, { id: uid(), code, name: data.name, mobile: data.mobile ?? "", address: data.address ?? "", products: data.products ?? "", openingBalance: data.openingBalance ?? 0, notes: data.notes ?? "", active: true }] } }));
-            log("CREATE", "supplier", code, `Added supplier ${data.name}`);
+            set((s) => ({ db: { ...s.db, suppliers: [...s.db.suppliers, { id: uid(), code, name: clean.name, mobile: clean.mobile, address: clean.address, products: clean.products, openingBalance: data.openingBalance ?? 0, notes: clean.notes, active: true }] } }));
+            log("CREATE", "supplier", code, `Added supplier ${clean.name}`);
           }
           get().toast(id ? "Supplier updated" : "Supplier added", "ok");
           return true;
@@ -573,19 +609,28 @@ export const useApp = create<AppState>()(
 
         saveSettings: (settings) => {
           if (!guard("settings.manage")) return;
-          set((s) => ({ db: { ...s.db, settings } }));
+          const clean = {
+            ...settings,
+            shopName: cleanText(settings.shopName, 120) || "Bilal Dairy & General Store",
+            ownerName: cleanText(settings.ownerName, 100),
+            mobile: cleanPhone(settings.mobile, 15),
+            address: cleanText(settings.address, 250),
+          };
+          set((s) => ({ db: { ...s.db, settings: clean } }));
           log("UPDATE", "settings", "shop", "Shop settings updated");
           get().toast("Settings saved", "ok");
         },
         addUser: async (u) => {
           if (!guard("settings.manage")) return "Not allowed";
           const db = get().db;
-          if (db.users.some((x) => x.username.toLowerCase() === u.username.trim().toLowerCase())) return "Username already taken";
-          if (!u.name.trim() || !u.username.trim()) return "Enter name and username";
+          const cleanName = cleanText(u.name, 100);
+          const cleanUsername = cleanText(u.username, 60);
+          if (db.users.some((x) => x.username.toLowerCase() === cleanUsername.toLowerCase())) return "Username already taken";
+          if (!cleanName || !cleanUsername) return "Enter name and username";
           if (u.password.length < 6) return "Password must be at least 6 characters";
           const hashed = await hashPassword(u.password);
-          set((s) => ({ db: { ...s.db, users: [...s.db.users, { id: uid(), ...u, name: u.name.trim(), username: u.username.trim(), password: hashed, active: true, createdAt: todayISO() }] } }));
-          log("CREATE", "user", u.username.trim(), `Created ${u.role} account for ${u.name.trim()}`);
+          set((s) => ({ db: { ...s.db, users: [...s.db.users, { id: uid(), ...u, name: cleanName, username: cleanUsername, password: hashed, active: true, createdAt: todayISO() }] } }));
+          log("CREATE", "user", cleanUsername, `Created ${u.role} account for ${cleanName}`);
           get().toast("User account created", "ok");
           return null;
         },
@@ -687,6 +732,7 @@ export const useApp = create<AppState>()(
 
         importBackup: (json) => {
           if (!guard("settings.manage")) return "Not allowed";
+          if (json.length > 10 * 1024 * 1024) return "Backup file is too large (max 10 MB).";
           try {
             const data = JSON.parse(json);
             const need = ["customers", "milkEntries", "purchases", "payments", "products", "settings"];

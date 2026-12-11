@@ -7,6 +7,7 @@ import { BillModal, ReceiptModal, StatementModal } from "../components/docmodals
 import ReflectiveCard from "../components/reactbits/ReflectiveCard";
 import { inr, qty, fmtDateFull, waLink, reminderMessage, METHOD_LABEL } from "../lib/format";
 import { customerBalance, monthSummary, milkForMonth, monthNow, addMonths, endOfMonth, shiftDate, todayISO, billLive, monthLabel, customerLedger } from "../lib/calc";
+import { openSafeExternal } from "../lib/sanitize";
 import type { Bill, Payment } from "../lib/types";
 
 export default function CustomerProfile() {
@@ -74,7 +75,7 @@ export default function CustomerProfile() {
             <Btn variant="outline" onClick={() => setCardOpen(true)}>
               <CreditCard size={14} /> Khata Card
             </Btn>
-            <Btn variant="soft" onClick={() => data.balance > 0 ? window.open(waLink(c.mobile, reminderMessage(db.settings, c, data.balance, monthNow())), "_blank") : toast(`${c.name} has no pending balance`, "info")}>
+            <Btn variant="soft" onClick={() => data.balance > 0 ? openSafeExternal(waLink(c.mobile, reminderMessage(db.settings, c, data.balance, monthNow()))) : toast(`${c.name} has no pending balance`, "info")}>
               <MessageCircle size={14} /> WhatsApp
             </Btn>
             {canDo("payments.record") && <Btn onClick={() => nav("sales", { tab: "payments", customer: c.id })}><Wallet size={14} /> Add payment</Btn>}

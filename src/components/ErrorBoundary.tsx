@@ -20,11 +20,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error("ShopKhata page error:", error, info);
+    if ((import.meta as any).env?.DEV) {
+      console.error("ShopKhata page error:", error, info);
+    }
   }
 
   render() {
     if (!this.state.error) return this.props.children;
+    const isDev = Boolean((import.meta as any).env?.DEV);
     return (
       <div className="min-h-[320px] flex items-center justify-center p-6">
         <div className="card max-w-md w-full p-6 text-center space-y-4">
@@ -36,9 +39,11 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <p className="text-xs text-mute dark:text-dmute mt-1.5 leading-relaxed">
               Your saved data is safe. You can retry loading this view, return to the dashboard, or reload the app.
             </p>
-            <p className="text-[11px] font-mono text-bad-600 dark:text-red-300 bg-bad-100/70 dark:bg-bad-500/10 rounded-lg px-3 py-2 mt-3 break-words">
-              {this.state.error.message || "Unexpected rendering error"}
-            </p>
+            {isDev && (
+              <p className="text-[11px] font-mono text-bad-600 dark:text-red-300 bg-bad-100/70 dark:bg-bad-500/10 rounded-lg px-3 py-2 mt-3 break-words">
+                {this.state.error.message || "Unexpected rendering error"}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap justify-center gap-2">
             <Btn size="sm" variant="outline" onClick={() => this.setState({ error: null })}>

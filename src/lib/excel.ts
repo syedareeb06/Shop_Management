@@ -1,14 +1,23 @@
 import * as XLSX from "xlsx";
 import type { DB } from "./types";
 import { daysInMonth, milkForMonth, monthLabel, pad } from "./calc";
+import { sanitizeSpreadsheetCell } from "./sanitize";
 
-/** Export one or more sheets of flat row objects to an .xlsx file. */
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MB cap to guard against oversized/ReDoS files
+const MAX_IMPORT_ROWS = 5000;
+
+/** Export one or more sheets of flat row objects to an .xlsx file (formula-injection safe). */
 export function exportXLSX(filename: string, sheets: { name: string; rows: Record<string, unknown>[] }[]) {
   const wb = XLSX.utils.book_new();
   for (const s of sheets) {
-    const ws = XLSX.utils.json_to_sheet(s.rows.length ? s.rows : [{ Note: "No data" }]);
-    const colWidths = Object.keys(s.rows[0] ?? { Note: "" }).map((k) => ({
-      wch: Math.max(k.length + 2, ...s.rows.map((r) => String(r[k] ?? "").length + 2)),
+    const safeRows = s.rows.length
+      ? s.rows.map((r) =>
+          Object.fromEntries(Object.entries(r).map(([k, v]) => [k, sanitizeSpreadsheetCell(v)]))
+        )
+      : [{ Note: "No data" }];
+    const ws = XLSX.utils.json_to_sheet(safeRows);
+    const colWidths = Object.keys(safeRows[0] ?? { Note: "" }).map((k) => ({
+      wch: Math.max(k.length + 2, ...safeRows.map((r) => String(r[k] ?? "").length + 2)),
     }));
     ws["!cols"] = colWidths;
     XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
@@ -18,13 +27,21 @@ export function exportXLSX(filename: string, sheets: { name: string; rows: Recor
 
 /** Read the first sheet of an uploaded .xlsx/.xls/.csv into row objects. */
 export function importXLSX(file: File): Promise<Record<string, unknown>[]> {
+  if (file.size > MAX_IMPORT_BYTES) {
+    return Promise.reject(new Error("File is too large (max 5 MB allowed)."));
+  }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const wb = XLSX.read(reader.result, { type: "array" });
         const ws = wb.Sheets[wb.SheetNames[0]];
-        resolve(XLSX.utils.sheet_to_json(ws, { defval: "" }));
+        const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: "" });
+        if (rows.length > MAX_IMPORT_ROWS) {
+          reject(new Error(`Spreadsheet has too many rows (max ${MAX_IMPORT_ROWS} per import).`));
+          return;
+        }
+        resolve(rows);
       } catch {
         reject(new Error("Could not read this file. Please upload a valid .xlsx, .xls or .csv file."));
       }

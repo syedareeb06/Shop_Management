@@ -8,6 +8,7 @@ import { customerBalance, monthNow, addMonths, monthLabel, todayISO, monthSummar
 import { exportXLSX, importXLSX, validateCustomers, validateProducts, validateMilk, buildMilkSheets } from "../lib/excel";
 import { buildSeed } from "../lib/seed";
 import { isHashedPassword } from "../lib/auth";
+import { openSafeExternal } from "../lib/sanitize";
 import type { Role, Bill, User } from "../lib/types";
 import { CloudCard } from "../components/CloudUI";
 
@@ -53,7 +54,7 @@ function BulkMonthly() {
   const current = queue && pos < queue.length ? db.customers.find((c) => c.id === queue[pos]) : null;
   const openCurrent = () => {
     if (!current) return;
-    window.open(waLink(current.mobile, messageFor(current.id)), "_blank");
+    openSafeExternal(waLink(current.mobile, messageFor(current.id)));
     setSent((cur) => new Set(cur).add(current.id));
     setPos((p) => p + 1);
   };
@@ -146,7 +147,7 @@ export function WhatsAppPage() {
 
   const send = (mobile: string) => {
     if (!text.trim()) { toast("Message is empty", "bad"); return; }
-    window.open(waLink(mobile, text), "_blank");
+    openSafeExternal(waLink(mobile, text));
   };
 
   return (
@@ -188,7 +189,7 @@ export function WhatsAppPage() {
               <p className="lbl">Quick reminders — pending customers</p>
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {owing.slice(0, 10).map(({ c, bal }) => (
-                  <button key={c.id} onClick={() => window.open(waLink(c.mobile, reminderMessage(db.settings, c, bal, monthNow())), "_blank")}
+                  <button type="button" key={c.id} onClick={() => openSafeExternal(waLink(c.mobile, reminderMessage(db.settings, c, bal, monthNow())))}
                     className="text-[11.5px] font-semibold px-2.5 py-1.5 rounded-lg bg-ok-100 text-ok-600 dark:bg-ok-500/15 dark:text-emerald-300 hover:brightness-95 transition-all inline-flex items-center gap-1.5">
                     <MessageCircle size={11} /> {c.name.split(" ")[0]} · {inr(bal)}
                   </button>

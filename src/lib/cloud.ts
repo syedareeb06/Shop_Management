@@ -15,6 +15,7 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { create } from "zustand";
 import { useApp } from "./store";
 import { buildSeed, normalizeDb } from "./seed";
+import { checkLoginRateLimit, recordLoginFailure, clearLoginFailures } from "./auth";
 import type { DB } from "./types";
 
 /* ------------------------------------------------------------------ */
@@ -293,9 +294,19 @@ export function initCloud() {
 
 export async function cloudSignIn(email: string, password: string): Promise<string | null> {
   if (!sb) return "Cloud is not configured.";
+  const rl = checkLoginRateLimit("cloud_login");
+  if (rl.blocked) return `Too many failed attempts. Please wait ${rl.remainingSeconds}s before trying again.`;
   const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
-  if (!error) return null;
-  if (/invalid login/i.test(error.message)) return "Wrong email or password.";
+  if (!error) {
+    clearLoginFailures("cloud_login");
+    return null;
+  }
+  const failInfo = recordLoginFailure("cloud_login");
+  if (/invalid login/i.test(error.message)) {
+    return failInfo.locked
+      ? `Wrong email or password. Too many attempts — locked for ${failInfo.remainingSeconds}s.`
+      : "Wrong email or password.";
+  }
   if (/email not confirmed/i.test(error.message)) return "This email is not confirmed yet — confirm it in Supabase → Authentication → Users.";
   if (/failed to fetch|network/i.test(error.message)) return "Can't reach Supabase. Check your internet connection and the project URL.";
   return error.message;

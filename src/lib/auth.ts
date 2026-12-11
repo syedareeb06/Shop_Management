@@ -80,3 +80,64 @@ export async function verifyPassword(
   const derivedHex = await deriveHash(password, fromHex(saltHex));
   return { ok: constantTimeEqual(derivedHex, expectedHex), needsUpgrade: false };
 }
+
+/* ---------------- Login rate limiting (client brute-force cooldown) ---------------- */
+interface RateRecord {
+  failures: number;
+  lockedUntil: number;
+}
+
+const memoryRate = new Map<string, RateRecord>();
+const RATE_KEY_PREFIX = "shopkhata_rl_";
+
+function readRate(bucket: string): RateRecord {
+  const mem = memoryRate.get(bucket);
+  if (mem) return mem;
+  try {
+    const raw = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(RATE_KEY_PREFIX + bucket) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw) as RateRecord;
+      if (parsed && typeof parsed.failures === "number" && typeof parsed.lockedUntil === "number") {
+        memoryRate.set(bucket, parsed);
+        return parsed;
+      }
+    }
+  } catch { /* ignore storage restrictions */ }
+  return { failures: 0, lockedUntil: 0 };
+}
+
+function writeRate(bucket: string, rec: RateRecord) {
+  memoryRate.set(bucket, rec);
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem(RATE_KEY_PREFIX + bucket, JSON.stringify(rec));
+    }
+  } catch { /* ignore */ }
+}
+
+export function checkLoginRateLimit(bucket: string, now = Date.now()): { blocked: boolean; remainingSeconds: number } {
+  const rec = readRate(bucket);
+  if (rec.lockedUntil > now) {
+    return { blocked: true, remainingSeconds: Math.ceil((rec.lockedUntil - now) / 1000) };
+  }
+  return { blocked: false, remainingSeconds: 0 };
+}
+
+export function recordLoginFailure(bucket: string, now = Date.now()): { locked: boolean; remainingSeconds: number } {
+  const cur = readRate(bucket);
+  const failures = cur.failures + 1;
+  let cooldownMs = 0;
+  if (failures >= 10) cooldownMs = 300_000;     // 5 min
+  else if (failures >= 8) cooldownMs = 120_000; // 2 min
+  else if (failures >= 5) cooldownMs = 30_000;  // 30 sec
+  const next: RateRecord = { failures, lockedUntil: cooldownMs ? now + cooldownMs : 0 };
+  writeRate(bucket, next);
+  return { locked: cooldownMs > 0, remainingSeconds: Math.ceil(cooldownMs / 1000) };
+}
+
+export function clearLoginFailures(bucket: string) {
+  memoryRate.delete(bucket);
+  try {
+    if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(RATE_KEY_PREFIX + bucket);
+  } catch { /* ignore */ }
+}

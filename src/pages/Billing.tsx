@@ -7,6 +7,7 @@ import { BillModal } from "../components/docmodals";
 import { inr, fmtDateFull, waLink, billMessage } from "../lib/format";
 import { monthNow, addMonths, monthLabel, billLive, customerBalance, todayISO } from "../lib/calc";
 import { exportXLSX } from "../lib/excel";
+import { openSafeExternal } from "../lib/sanitize";
 import { useT } from "../lib/i18n";
 import type { Bill } from "../lib/types";
 
@@ -89,7 +90,7 @@ export default function Billing() {
                     <td>
                       <div className="flex justify-end gap-1">
                         <button type="button" aria-label={`View or print bill for ${c.name}`} title="View / print bill" className="p-2 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40 cursor-pointer" onClick={() => setView(bill)}><FileText size={15} /></button>
-                        <button type="button" aria-label={`Send bill via WhatsApp to ${c.name}`} title="Send on WhatsApp" className="p-2 rounded-lg text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15 cursor-pointer" onClick={() => window.open(waLink(c.mobile, billMessage(db.settings, c, bill)), "_blank")}><MessageCircle size={15} /></button>
+                        <button type="button" aria-label={`Send bill via WhatsApp to ${c.name}`} title="Send on WhatsApp" className="p-2 rounded-lg text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15 cursor-pointer" onClick={() => openSafeExternal(waLink(c.mobile, billMessage(db.settings, c, bill)))}><MessageCircle size={15} /></button>
                         {canDo("bills.manage") && <button type="button" aria-label={`Regenerate bill for ${c.name}`} title="Regenerate with latest entries" className="p-2 rounded-lg text-cream-600 hover:bg-cream-100 dark:hover:bg-cream-500/15 cursor-pointer" onClick={() => generateBills(month, c.id)}><Wand2 size={15} /></button>}
                       </div>
                     </td>

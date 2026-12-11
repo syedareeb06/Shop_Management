@@ -4,6 +4,7 @@ import type { Bill, Customer, Payment, Settings, LedgerRow, Supplier, MilkReceip
 import { inr, qty, fmtDateFull, waLink, billMessage, receiptMessage, statementMessage, METHOD_LABEL } from "../lib/format";
 import { monthLabel } from "../lib/calc";
 import { exportXLSX } from "../lib/excel";
+import { openSafeExternal } from "../lib/sanitize";
 import { useT } from "../lib/i18n";
 
 function DocHeader({ s, title, meta }: { s: Settings; title: string; meta: string }) {
@@ -29,7 +30,7 @@ const PrintActions = ({ onPrint, wa, onExcel }: { onPrint: () => void; wa?: stri
   return (
     <div className="flex flex-wrap gap-2 mt-5 pt-3 border-t border-line dark:border-dline no-print">
       <Btn onClick={onPrint}><Printer size={14} /> {t("Print / Save PDF")}</Btn>
-      {wa && <Btn variant="soft" onClick={() => window.open(wa, "_blank")}><MessageCircle size={14} /> {t("Send WhatsApp")}</Btn>}
+      {wa && <Btn variant="soft" onClick={() => openSafeExternal(wa)}><MessageCircle size={14} /> {t("Send WhatsApp")}</Btn>}
       {onExcel && <Btn variant="outline" onClick={onExcel}><FileSpreadsheet size={14} /> {t("Excel")}</Btn>}
       <span className="ml-auto text-[11px] text-mute dark:text-dmute self-center">Select “Save as PDF” in print dialog</span>
     </div>
