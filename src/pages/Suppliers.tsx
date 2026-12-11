@@ -124,12 +124,12 @@ function SupPurchaseModal({ supplierId, initialMode = "item", onClose }: { suppl
                 </select>
               </Field>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label={t("Milk (Litres)")}><input type="number" step="0.5" min="0" className="inp" value={qtyVal} onChange={(e) => updateCalc(+e.target.value || 0, rate)} autoFocus /></Field>
               <Field label="Rate ₹/L (optional)" hint="0 if billed later"><input type="number" step="0.5" min="0" className="inp" value={rate} onChange={(e) => updateCalc(qtyVal, +e.target.value || 0)} /></Field>
               <Field label="Money ₹ (optional)"><input type="number" step="0.01" min="0" className="inp" value={amount} onChange={(e) => { setAmountManual(true); setAmount(+e.target.value || 0); }} /></Field>
             </div>
-            <div className="grid grid-cols-2 gap-3 pt-1 border-t border-line/70 dark:border-dline/70">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-line/70 dark:border-dline/70">
               <Field label={t("Fat % (optional)")}><input type="number" step="0.1" min="0" max="15" className="inp" placeholder="e.g. 6.2" value={fat || ""} onChange={(e) => setFat(+e.target.value || 0)} /></Field>
               <Field label={t("SNF % (optional)")}><input type="number" step="0.1" min="0" max="15" className="inp" placeholder="e.g. 8.5" value={snf || ""} onChange={(e) => setSnf(+e.target.value || 0)} /></Field>
             </div>
@@ -268,7 +268,7 @@ export default function Suppliers() {
                       <td className={`num text-right font-bold ${r.balance > 0 ? "text-bad-600 dark:text-red-300" : "text-ok-600"}`}>{inr(r.balance)}</td>
                       <td className="text-right">
                         {r.id && r.entryKind && (
-                          <button title="Delete entry" onClick={() => setDelEntry({ kind: r.entryKind!, id: r.id!, label: r.desc })} className="p-1.5 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15 cursor-pointer">
+                          <button type="button" aria-label={`Delete supplier entry ${r.desc}`} title="Delete entry" onClick={() => setDelEntry({ kind: r.entryKind!, id: r.id!, label: r.desc })} className="p-2 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15 cursor-pointer">
                             <Trash2 size={14} />
                           </button>
                         )}

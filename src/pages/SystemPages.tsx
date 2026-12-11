@@ -377,7 +377,7 @@ export function SettingsPage() {
   const restoreRef = useRef<HTMLInputElement>(null);
   const me = currentUser();
   const isOwner = me?.role === "owner";
-  const hasLegacyPwd = db.users.some((x) => x.role !== "customer" && x.password && !isHashedPassword(x.password));
+  const hasLegacyPwd = db.users.some((x) => x.password && !isHashedPassword(x.password));
 
   useEffect(() => { setS({ ...db.settings }); }, [db.settings]);
 
@@ -430,7 +430,7 @@ export function SettingsPage() {
                 </div>
               )}
               <div className="px-4 pb-2 space-y-1">
-                {db.users.filter((x) => x.role !== "customer").map((x) => (
+                {db.users.map((x) => (
                   <div key={x.id} className="flex items-center gap-2 py-1.5">
                     <Avatar name={x.name} size={28} />
                     <span className={`text-[13px] font-semibold flex-1 truncate ${!x.active ? "line-through text-mute" : ""}`}>{x.name}</span>

@@ -32,7 +32,7 @@ export default function CustomerProfile() {
     const milk = milkForMonth(db.milkEntries, db.milkRates, c.id, month);
     const purchases = db.purchases.filter((p) => p.customerId === c.id).sort((a, b) => b.date.localeCompare(a.date));
     const charges = db.otherCharges.filter((o) => o.customerId === c.id).sort((a, b) => b.date.localeCompare(a.date));
-    const bills = db.bills.filter((b) => b.customerId === c.id).sort((a, b) => b.month.localeCompare(b.month));
+    const bills = db.bills.filter((b) => b.customerId === c.id).sort((a, b) => b.month.localeCompare(a.month));
     return { balance, ms, payments, lastPay, milk, purchases, charges, bills };
   }, [db, c, month]);
 

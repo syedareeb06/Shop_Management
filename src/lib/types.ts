@@ -1,6 +1,6 @@
 /** ShopKhata domain model. All money values are in INR (number, 2dp-safe). Dates are ISO "YYYY-MM-DD". Months are "YYYY-MM". */
 
-export type Role = "owner" | "manager" | "cashier" | "milkstaff" | "customer";
+export type Role = "owner" | "manager" | "cashier" | "milkstaff";
 export type PayMethod = "cash" | "upi" | "bank" | "other";
 export type Perm =
   | "customers.manage" | "customers.view"
@@ -14,10 +14,9 @@ export type Perm =
 export interface User {
   id: string;
   name: string;
-  username: string;        // login id (mobile / email / username)
-  password: string;        // demo store hashes in real deployment (Supabase Auth)
+  username: string;        // login id (staff / owner username)
+  password: string;        // salted PBKDF2-SHA256 hash (`pbkdf2$salt$hash`)
   role: Role;
-  customerId?: string;     // set for role=customer
   active: boolean;
   createdAt: string;
 }
@@ -29,21 +28,10 @@ export interface Customer {
   mobile: string;
   address: string;
   active: boolean;
-  loginEnabled: boolean;
   openingBalance: number;  // carried-over paper balance
   defaultMilkQty: number;  // recurring plan, litres/day
   notes: string;
   createdAt: string;
-}
-
-export interface AccessRequest {
-  id: string;
-  name: string;
-  mobile: string;
-  requestedAt: string;
-  status: "pending" | "approved" | "rejected";
-  linkedCustomerId?: string;
-  decidedAt?: string;
 }
 
 export interface Category { id: string; name: string; }
@@ -213,7 +201,6 @@ export interface DB {
   v: number;
   users: User[];
   customers: Customer[];
-  accessRequests: AccessRequest[];
   categories: Category[];
   products: Product[];
   priceHistory: PriceChange[];

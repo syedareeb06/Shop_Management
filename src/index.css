@@ -146,11 +146,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .dark .tbl tbody tr:hover { background: rgba(31,115,80,.09); }
 }
 
-/* scrollbars */
+/* scrollbars & accessibility */
 * { scrollbar-width: thin; scrollbar-color: rgba(113,131,122,.5) transparent; }
+.overflow-auto, .overflow-x-auto, .overflow-y-auto { -webkit-overflow-scrolling: touch; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 *::-webkit-scrollbar-thumb { background: rgba(113,131,122,.4); border-radius: 8px; }
 *::-webkit-scrollbar-track { background: transparent; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #1f7350; outline-offset: 2px; }
+.dark button:focus-visible, .dark a:focus-visible, .dark select:focus-visible, .dark input:focus-visible, .dark textarea:focus-visible { outline-color: #34d399; }
 
 /* animations */
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

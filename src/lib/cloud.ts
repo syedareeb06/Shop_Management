@@ -360,3 +360,79 @@ export async function fetchRemoteSummary(): Promise<DbSummary | null> {
   if (error || !data || !looksLikeDb(data.data)) return null;
   return summarize(data.data);
 }
+
+export interface CloudHistoryItem {
+  id: number;
+  version: number;
+  savedAt: string;
+  summary: DbSummary;
+}
+
+export async function listCloudHistory(): Promise<{ items: CloudHistoryItem[]; error: string | null }> {
+  if (!sb || !userId) return { items: [], error: "Cloud is not connected." };
+  const { data, error } = await sb
+    .from("shop_snapshot_history")
+    .select("id, version, saved_at, data")
+    .eq("owner_id", userId)
+    .order("saved_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(20);
+  if (error) return { items: [], error: error.message };
+  const items: CloudHistoryItem[] = (data ?? [])
+    .filter((row) => looksLikeDb(row.data))
+    .map((row) => ({
+      id: Number(row.id),
+      version: Number(row.version),
+      savedAt: String(row.saved_at),
+      summary: summarize(row.data as DB),
+    }));
+  return { items, error: null };
+}
+
+export async function restoreCloudVersion(historyId: number): Promise<string | null> {
+  return serial(async () => {
+    if (!sb || !userId) return "Cloud is not connected.";
+    const uid = userId;
+    const { data: row, error } = await sb
+      .from("shop_snapshot_history")
+      .select("id, data")
+      .eq("owner_id", uid)
+      .eq("id", historyId)
+      .maybeSingle();
+    if (error) return error.message;
+    if (!row || !looksLikeDb(row.data)) return "Selected snapshot could not be loaded.";
+
+    const { data: head, error: eHead } = await sb
+      .from("shop_snapshots")
+      .select("version")
+      .eq("owner_id", uid)
+      .maybeSingle();
+    if (eHead) return eHead.message;
+
+    const restored = normalizeDb(row.data as DB);
+    stashLocal();
+    setSync("saving");
+    if (!head) {
+      const { error: eIns } = await sb.from("shop_snapshots").insert({ owner_id: uid, data: restored, version: 1 });
+      if (eIns) { fail(eIns); return eIns.message; }
+      applying = true;
+      try { useApp.setState({ db: restored }); } finally { applying = false; }
+      writeMeta({ userId: uid, version: 1, dirty: false });
+    } else {
+      const nextV = Number(head.version) + 1;
+      const { data: upd, error: eUpd } = await sb
+        .from("shop_snapshots")
+        .update({ data: restored, version: nextV, updated_at: new Date().toISOString() })
+        .eq("owner_id", uid)
+        .eq("version", Number(head.version))
+        .select("version");
+      if (eUpd) { fail(eUpd); return eUpd.message; }
+      if (!upd || upd.length === 0) { conflict(null); return "Cloud changed while restoring — resolve conflict first."; }
+      applying = true;
+      try { useApp.setState({ db: restored }); } finally { applying = false; }
+      writeMeta({ userId: uid, version: nextV, dirty: false });
+    }
+    markSaved();
+    return null;
+  });
+}

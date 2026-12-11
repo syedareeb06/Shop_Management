@@ -273,7 +273,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <p className="font-display font-bold text-[15px] leading-none text-white tracking-tight">ShopKhata</p>
             <p className="text-[11px] text-pine-300 truncate mt-0.5">{db.settings.shopName}</p>
           </div>
-          <button className="ml-auto lg:hidden p-1.5 text-pine-300 hover:text-white" onClick={() => setSidebar(false)}><X size={16} /></button>
+          <button type="button" aria-label="Close navigation menu" className="ml-auto lg:hidden p-1.5 text-pine-300 hover:text-white cursor-pointer" onClick={() => setSidebar(false)}><X size={16} /></button>
         </div>
 
         <nav className="flex-1 overflow-y-auto py-3.5 px-3 space-y-4">
@@ -337,28 +337,29 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
       {/* main */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
-        <header className="sticky top-0 z-20 h-16 flex items-center gap-3 px-4 sm:px-6 bg-paper/85 dark:bg-dpaper/85 backdrop-blur-md border-b border-line dark:border-dline">
-          <button className="lg:hidden p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2" aria-label="Open menu" onClick={() => setSidebar(true)}><Menu size={18} /></button>
-          <div className="lg:hidden font-display font-bold text-sm truncate">{t(activeLabel)}</div>
+        <header className="sticky top-0 z-20 h-16 flex items-center gap-2 sm:gap-3 px-3 sm:px-6 bg-paper/85 dark:bg-dpaper/85 backdrop-blur-md border-b border-line dark:border-dline">
+          <button type="button" className="lg:hidden p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 shrink-0" aria-label="Open navigation menu" onClick={() => setSidebar(true)}><Menu size={18} /></button>
+          <div className="lg:hidden font-display font-bold text-sm truncate min-w-0">{t(activeLabel)}</div>
           <div className="hidden lg:flex items-center gap-2 text-[13px] text-mute dark:text-dmute">
             <span className="text-ink dark:text-dink font-semibold">{t(activeLabel)}</span>
             <span className="text-line dark:text-dline">/</span>
             <span>{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
             <GlobalSearch />
             {can(role, "payments.record") && (
-              <Btn size="sm" variant="soft" className="hidden sm:inline-flex" onClick={() => nav("sales", { tab: "payments" })}>
+              <Btn size="sm" variant="soft" className="hidden md:inline-flex" onClick={() => nav("sales", { tab: "payments" })}>
                 <Plus size={14} /> {t("Quick payment")}
               </Btn>
             )}
             <CloudBadge />
             <NotifBell />
-            <LangSelect />
+            <LangSelect className="!px-2 !py-1.5" />
             <button
+              type="button"
               onClick={toggleTheme}
-              aria-label="Toggle dark mode"
-              title="Toggle dark mode"
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] border border-line dark:border-dline bg-card/85 dark:bg-dcard2/85 text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors cursor-pointer"
             >
               {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}

@@ -175,7 +175,7 @@ export default function Staff() {
                   <td className="num text-right font-bold">{inr(w.monthlySalary)}</td>
                   <td className="num text-right text-warn-600">{inr(monthAdv(w.id))}</td>
                   <td><StatusBadge status={w.active ? "active" : "inactive"} /></td>
-                  <td className="text-right"><button className="p-1.5 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40" onClick={() => setForm({ open: true, editing: w })}><Pencil size={14} /></button></td>
+                  <td className="text-right"><button type="button" aria-label={`Edit staff member ${w.name}`} className="p-2 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40 cursor-pointer" onClick={() => setForm({ open: true, editing: w })}><Pencil size={14} /></button></td>
                 </tr>
               ))}
             </tbody>

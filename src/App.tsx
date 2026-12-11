@@ -25,7 +25,7 @@ import type { Role } from "./lib/types";
 import { useCloud } from "./lib/cloud";
 import { CloudGate, ConflictPanel } from "./components/CloudUI";
 
-/** Route → minimum roles allowed. Customer role is handled separately (portal). */
+/** Route → minimum roles allowed (shop-only owner & staff roles). */
 const ROUTE_ROLES: Record<string, Role[]> = {
   dashboard: ["owner", "manager", "cashier", "milkstaff"],
   customers: ["owner", "manager", "cashier", "milkstaff"],
@@ -79,7 +79,7 @@ export default function App() {
     if (cloudPhase === "signed-out") return <CloudGate connecting={false} />;
     if (cloudPhase === "ready" && cloudSync === "conflict") return <ConflictPanel />;
     if (entering) return <LoadingScreen label="Opening your workspace…" />;
-    if (!sessionUserId || !user || user.role === "customer") return <Login />;
+    if (!sessionUserId || !user) return <Login />;
 
     const allowed = ROUTE_ROLES[route];
     if (!allowed || !allowed.includes(user.role)) {

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Cloud, CloudOff, UploadCloud, CheckCircle2, Loader2, AlertTriangle, RefreshCw, LogOut, Milk, Sun, Moon } from "lucide-react";
+import { Cloud, CloudOff, UploadCloud, CheckCircle2, Loader2, AlertTriangle, RefreshCw, LogOut, Milk, Sun, Moon, History, RotateCcw } from "lucide-react";
 import { useApp } from "../lib/store";
 import {
   useCloud, cloudSignIn, cloudSignOut, syncNow, keepCloudCopy, keepThisDevice,
-  summarize, fetchRemoteSummary, type DbSummary, type SyncState,
+  summarize, fetchRemoteSummary, listCloudHistory, restoreCloudVersion,
+  type DbSummary, type SyncState, type CloudHistoryItem,
 } from "../lib/cloud";
-import { Btn, Card, CardHead, Field, cx, LangSelect } from "./ui";
+import { Btn, Card, CardHead, Field, cx, LangSelect, Modal, Confirm, Badge } from "./ui";
 import { useT } from "../lib/i18n";
 import ElectricBorder from "./reactbits/ElectricBorder";
 import PageBackground from "./PageBackground";
@@ -39,7 +40,7 @@ export function CloudGate({ connecting }: { connecting: boolean }) {
   };
 
   return (
-    <div className="min-h-screen ambient flex items-center justify-center p-5 relative">
+    <div className="min-h-screen ambient flex items-center justify-center p-4 pt-16 sm:p-5 relative">
       <PageBackground variant="rings" theme={theme} />
       <div className="fixed top-4 right-4 z-20 flex items-center gap-2">
         <LangSelect className="backdrop-blur-md shadow-sm !py-2" />
@@ -158,7 +159,22 @@ export function CloudBadge() {
 export function CloudCard() {
   const { phase, sync, email, lastSyncedAt, message } = useCloud();
   const [busy, setBusy] = useState(false);
+  const [histOpen, setHistOpen] = useState(false);
+  const [histLoading, setHistLoading] = useState(false);
+  const [history, setHistory] = useState<CloudHistoryItem[]>([]);
+  const [histErr, setHistErr] = useState<string | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<CloudHistoryItem | null>(null);
   const toast = useApp((s) => s.toast);
+
+  const openHistory = async () => {
+    setHistOpen(true);
+    setHistLoading(true);
+    setHistErr(null);
+    const res = await listCloudHistory();
+    setHistory(res.items);
+    setHistErr(res.error);
+    setHistLoading(false);
+  };
 
   if (phase === "off") {
     return (
@@ -172,28 +188,86 @@ export function CloudCard() {
   }
 
   return (
-    <Card>
-      <CardHead
-        title="Cloud storage (Supabase)"
-        sub={email ? `Signed in as ${email}` : "Not signed in"}
-        right={sync === "saved" || sync === "idle" ? <CheckCircle2 size={16} className="text-ok-600" /> : <Cloud size={16} className="text-mute" />}
+    <>
+      <Card>
+        <CardHead
+          title="Cloud storage (Supabase)"
+          sub={email ? `Signed in as ${email}` : "Not signed in"}
+          right={sync === "saved" || sync === "idle" ? <CheckCircle2 size={16} className="text-ok-600" /> : <Cloud size={16} className="text-mute" />}
+        />
+        <div className="px-4 pb-4 space-y-3">
+          <div className="text-[12.5px] space-y-1">
+            <p><span className="text-mute dark:text-dmute">Status:</span> <b>{LABEL[sync]}</b></p>
+            <p><span className="text-mute dark:text-dmute">Last synced:</span> {when(lastSyncedAt)}</p>
+            {message && <p className="text-warn-600 font-medium">{message}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Btn size="sm" disabled={busy} onClick={async () => { setBusy(true); await syncNow(); setBusy(false); toast("Sync finished", "info"); }}>
+              <RefreshCw size={13} /> Sync now
+            </Btn>
+            <Btn size="sm" variant="soft" onClick={() => void openHistory()}>
+              <History size={13} /> Version history
+            </Btn>
+            <Btn size="sm" variant="outline" onClick={() => void cloudSignOut()}><LogOut size={13} /> Disconnect this device</Btn>
+          </div>
+          <p className="text-[11.5px] text-mute dark:text-dmute leading-relaxed">
+            Every change is saved automatically and previous versions are archived in cloud history (up to 25 snapshots) so you can roll back anytime.
+          </p>
+        </div>
+      </Card>
+
+      <Modal open={histOpen} onClose={() => setHistOpen(false)} wide title="Cloud Version History" sub="Pick any previous snapshot to restore your shop database if a mistake was synced">
+        {histLoading && (
+          <div className="py-8 flex items-center justify-center gap-2 text-sm text-mute">
+            <Loader2 size={16} className="animate-spin" /> Loading cloud snapshot history…
+          </div>
+        )}
+        {!histLoading && histErr && (
+          <p className="text-xs text-bad-600 bg-bad-100/80 dark:bg-bad-500/15 dark:text-red-300 rounded-lg px-3 py-2.5">{histErr}</p>
+        )}
+        {!histLoading && !histErr && history.length === 0 && (
+          <p className="py-6 text-center text-sm text-mute">No previous cloud snapshots archived yet. History entries appear automatically after edits sync.</p>
+        )}
+        {!histLoading && history.length > 0 && (
+          <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
+            {history.map((item) => (
+              <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line dark:border-dline px-3.5 py-2.5 hover:border-pine-400 transition-colors">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <Badge tone="pine">v{item.version}</Badge>
+                    <span className="text-[13px] font-semibold">{when(item.savedAt)}</span>
+                  </div>
+                  <p className="text-[11.5px] text-mute dark:text-dmute mt-1 num">
+                    {item.summary.customers} customers · {item.summary.milkEntries} milk entries · {item.summary.payments} payments
+                  </p>
+                </div>
+                <Btn size="xs" variant="outline" disabled={busy} onClick={() => setRestoreTarget(item)}>
+                  <RotateCcw size={12} /> Restore
+                </Btn>
+              </div>
+            ))}
+          </div>
+        )}
+      </Modal>
+
+      <Confirm
+        open={!!restoreTarget}
+        onClose={() => setRestoreTarget(null)}
+        danger
+        yesLabel="Yes, restore this snapshot"
+        title={`Restore cloud snapshot v${restoreTarget?.version}?`}
+        sub={restoreTarget
+          ? `Are you sure? Your live data will roll back to the snapshot saved on ${when(restoreTarget.savedAt)} (${restoreTarget.summary.customers} customers, ${restoreTarget.summary.milkEntries} milk entries). Your current state is preserved in version history.`
+          : ""}
+        onYes={async () => {
+          if (!restoreTarget) return;
+          setBusy(true);
+          const err = await restoreCloudVersion(restoreTarget.id);
+          setBusy(false);
+          if (err) toast(err, "bad");
+          else { toast(`Restored snapshot v${restoreTarget.version}`, "ok"); setHistOpen(false); }
+        }}
       />
-      <div className="px-4 pb-4 space-y-3">
-        <div className="text-[12.5px] space-y-1">
-          <p><span className="text-mute dark:text-dmute">Status:</span> <b>{LABEL[sync]}</b></p>
-          <p><span className="text-mute dark:text-dmute">Last synced:</span> {when(lastSyncedAt)}</p>
-          {message && <p className="text-warn-600 font-medium">{message}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Btn size="sm" disabled={busy} onClick={async () => { setBusy(true); await syncNow(); setBusy(false); toast("Sync finished", "info"); }}>
-            <RefreshCw size={13} /> Sync now
-          </Btn>
-          <Btn size="sm" variant="outline" onClick={() => void cloudSignOut()}><LogOut size={13} /> Disconnect this device</Btn>
-        </div>
-        <p className="text-[11.5px] text-mute dark:text-dmute leading-relaxed">
-          Every change is saved here automatically a moment after you make it, and other signed-in devices pick it up within about 20 seconds.
-        </p>
-      </div>
-    </Card>
+    </>
   );
 }

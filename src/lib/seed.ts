@@ -27,7 +27,6 @@ export function buildSeed(): DB {
     v: 1,
     users,
     customers: [],
-    accessRequests: [],
     categories,
     products: [],
     priceHistory: [],
@@ -65,7 +64,18 @@ export const OLD_DEFAULT_SHOP_NAME = "Gupta Dairy & General Store";
 
 /** Make any saved / restored / downloaded database safe to use: fill collections added in newer versions and apply the Bilal Dairy rename. */
 export function normalizeDb(d: Partial<DB>): DB {
-  const db = { ...buildSeed(), ...d } as DB;
-  if (db.settings?.shopName === OLD_DEFAULT_SHOP_NAME) db.settings = { ...db.settings, shopName: "Bilal Dairy & General Store" };
-  return db;
+  const raw = { ...buildSeed(), ...d } as DB & { accessRequests?: unknown };
+  delete raw.accessRequests;
+  if (Array.isArray(raw.users)) {
+    raw.users = raw.users.filter((u: any) => u && u.role !== "customer");
+  }
+  if (Array.isArray(raw.customers)) {
+    raw.customers = raw.customers.map((c: any) => {
+      if (!c || !("loginEnabled" in c)) return c;
+      const { loginEnabled: _drop, ...rest } = c;
+      return rest;
+    });
+  }
+  if (raw.settings?.shopName === OLD_DEFAULT_SHOP_NAME) raw.settings = { ...raw.settings, shopName: "Bilal Dairy & General Store" };
+  return raw;
 }

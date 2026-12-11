@@ -67,7 +67,7 @@ export default function Expenses() {
                       <td className="text-[12px] text-mute">{METHOD_LABEL[e.method]}</td>
                       <td className="num text-right font-bold text-bad-600 dark:text-red-300">{inr(e.amount)}</td>
                       <td className="text-right">
-                        <button title="Delete expense" onClick={() => setDelExp(e)} className="p-1.5 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15 cursor-pointer">
+                        <button type="button" aria-label={`Delete expense ${e.description || e.category}`} title="Delete expense" onClick={() => setDelExp(e)} className="p-2 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15 cursor-pointer">
                           <Trash2 size={14} />
                         </button>
                       </td>

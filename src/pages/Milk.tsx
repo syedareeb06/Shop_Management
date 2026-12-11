@@ -57,6 +57,7 @@ function DayCell({ customerId, date, entry, editable, showMoney, wide }: { custo
       }}
       onFocus={(e) => e.target.select()}
       data-day={+date.slice(8, 10)}
+      aria-label={`Milk quantity on ${date}`}
       inputMode="text"
       autoCapitalize="characters"
     />
@@ -193,7 +194,7 @@ function MilkSheet() {
         <table className="border-separate border-spacing-0" style={{ fontSize: 12 }}>
           <thead>
             <tr>
-              <th className="sticky left-0 z-20 bg-paper dark:bg-dcard px-3 py-2 text-left text-[11px] uppercase tracking-wider text-mute border-b border-line dark:border-dline min-w-[170px]">Customer</th>
+              <th className="sticky left-0 z-20 bg-paper dark:bg-dcard px-2.5 sm:px-3 py-2 text-left text-[11px] uppercase tracking-wider text-mute border-b border-line dark:border-dline min-w-[132px] sm:min-w-[170px]">Customer</th>
               {Array.from({ length: days }, (_, i) => {
                 const date = `${month}-${pad(i + 1)}`;
                 const isToday = date === t;
@@ -222,7 +223,7 @@ function MilkSheet() {
                       const r = rateForDate(db.milkRates, t, c.id);
                       const special = db.milkRates.some((x) => x.customerId === c.id);
                       const chip = <span className={`num text-[10.5px] font-bold px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5 ${special ? "bg-cream-100 text-cream-700 dark:bg-cream-500/20 dark:text-cream-400" : "bg-pine-50 text-pine-700 dark:bg-pine-900/30 dark:text-pine-300"}`}>{special && <Tag size={9} />}₹{r ?? "—"}</span>;
-                      return canRate ? <button title="Set a special rate for this customer" onClick={() => setRateFor(c.id)} className="ml-auto hover:brightness-95">{chip}</button> : <span className="ml-auto">{chip}</span>;
+                      return canRate ? <button type="button" aria-label={`Set special rate for ${c.name}`} title="Set a special rate for this customer" onClick={() => setRateFor(c.id)} className="ml-auto hover:brightness-95 cursor-pointer">{chip}</button> : <span className="ml-auto">{chip}</span>;
                     })()}
                   </div>
                 </td>
@@ -313,11 +314,11 @@ function DailyEntry() {
               <p className="text-[10.5px] text-mute dark:text-dmute num">plan {c.defaultMilkQty} L · ₹{rateForDate(db.milkRates, date, c.id) ?? "—"}/L</p>
             </div>
             {editable && (
-              <>
-                <button className="text-[11px] font-semibold px-2 py-1 rounded-md bg-pine-50 dark:bg-pine-900/30 text-pine-700 dark:text-pine-300 cursor-pointer" onClick={() => setMilkEntry(c.id, date, String(c.defaultMilkQty))}>Plan</button>
-                <button className="text-[11px] font-semibold px-2 py-1 rounded-md bg-bad-100 dark:bg-bad-500/15 text-bad-600 cursor-pointer" onClick={() => setMilkEntry(c.id, date, "A")}>A</button>
-                {e && <button title="Clear entry" className="text-[11px] font-semibold px-2 py-1 rounded-md border border-line dark:border-dline text-mute hover:text-ink dark:hover:text-dink cursor-pointer" onClick={() => setMilkEntry(c.id, date, "")}>Clear</button>}
-              </>
+              <div className="flex items-center gap-1 shrink-0">
+                <button type="button" aria-label={`Apply default milk plan for ${c.name}`} className="text-[11px] font-semibold px-2 py-1.5 rounded-md bg-pine-50 dark:bg-pine-900/30 text-pine-700 dark:text-pine-300 cursor-pointer" onClick={() => setMilkEntry(c.id, date, String(c.defaultMilkQty))}>Plan</button>
+                <button type="button" aria-label={`Mark ${c.name} absent`} className="text-[11px] font-semibold px-2 py-1.5 rounded-md bg-bad-100 dark:bg-bad-500/15 text-bad-600 cursor-pointer" onClick={() => setMilkEntry(c.id, date, "A")}>A</button>
+                {e && <button type="button" aria-label={`Clear milk entry for ${c.name}`} title="Clear entry" className="text-[11px] font-semibold px-2 py-1.5 rounded-md border border-line dark:border-dline text-mute hover:text-ink dark:hover:text-dink cursor-pointer" onClick={() => setMilkEntry(c.id, date, "")}>Clear</button>}
+              </div>
             )}
             <DayCell customerId={c.id} date={date} entry={e} editable={editable} showMoney wide />
           </div>
@@ -378,8 +379,8 @@ function RatesTab() {
                 {r.endDate ? <Badge tone="neutral">closed range</Badge> : <Badge tone="ok">active</Badge>}
                 {manage && (
                   <div className="flex gap-1">
-                    <button className="p-1.5 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40" onClick={() => setForm({ open: true, editing: r })}><Pencil size={14} /></button>
-                    <button className="p-1.5 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15" onClick={() => setDel(r)}><Trash2 size={14} /></button>
+                    <button type="button" aria-label={`Edit rate ₹${r.rate}`} className="p-2 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40 cursor-pointer" onClick={() => setForm({ open: true, editing: r })}><Pencil size={14} /></button>
+                    <button type="button" aria-label={`Delete rate ₹${r.rate}`} className="p-2 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15 cursor-pointer" onClick={() => setDel(r)}><Trash2 size={14} /></button>
                   </div>
                 )}
               </div>

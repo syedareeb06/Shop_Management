@@ -296,7 +296,6 @@ export const ROLE_PERMS: Record<string, Set<import("./types").Perm>> = {
   manager: new Set(["customers.manage","customers.view","milk.edit","milk.view","rates.manage","products.manage","products.view","payments.record","purchases.record","charges.record","bills.manage","staff.manage","suppliers.manage","expenses.manage","cash.manage","reports.view","excel.io","whatsapp.send"]),
   cashier: new Set(["customers.view","milk.view","products.view","payments.record","purchases.record","charges.record","bills.manage","reports.view","whatsapp.send"]),
   milkstaff: new Set(["customers.view","milk.edit","milk.view","products.view"]),
-  customer: new Set([]),
 };
 /** Owner & manager can edit milk for any date; milk staff only today and the previous 2 days. */
 export function canEditMilkDate(role: string | undefined, date: string): boolean {

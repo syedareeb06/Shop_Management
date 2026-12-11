@@ -106,9 +106,9 @@ export function Field({ label, children, hint, className }: { label: string; chi
 export function SearchBox({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
   return (
     <div className={cx("relative", className)}>
-      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute dark:text-dmute pointer-events-none" />
-      <input className="inp pl-9 pr-8" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder ?? "Search…"} />
-      {value && <button type="button" onClick={() => onChange("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute hover:text-ink dark:hover:text-dink"><X size={13} /></button>}
+      <Search size={14} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-mute dark:text-dmute pointer-events-none" />
+      <input className="inp pl-9 pr-8" value={value} onChange={(e) => onChange(e.target.value)} aria-label={placeholder ?? "Search"} placeholder={placeholder ?? "Search…"} />
+      {value && <button type="button" aria-label="Clear search" onClick={() => onChange("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute hover:text-ink dark:hover:text-dink cursor-pointer"><X size={13} /></button>}
     </div>
   );
 }
@@ -133,7 +133,7 @@ export function Modal({ open, onClose, title, sub, children, wide, printable }: 
             <h3 className="font-display font-bold text-[16px] tracking-tight">{title}</h3>
             {sub && <p className="text-xs text-mute dark:text-dmute mt-0.5">{sub}</p>}
           </div>
-          <button onClick={onClose} aria-label="Close modal" className="p-1.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 text-mute hover:text-ink dark:hover:text-dink transition-colors"><X size={16} /></button>
+          <button type="button" onClick={onClose} aria-label="Close modal" className="p-1.5 rounded-lg hover:bg-pine-50 dark:hover:bg-dcard2 text-mute hover:text-ink dark:hover:text-dink transition-colors cursor-pointer"><X size={16} /></button>
         </div>
         <div className="overflow-y-auto px-5 py-4 grow">{children}</div>
       </div>
@@ -200,9 +200,9 @@ export function MonthNav({ month, onChange, className }: { month: string; onChan
   };
   return (
     <div className={cx("flex items-center gap-1 card px-1.5 py-1", className)}>
-      <button onClick={() => shift(-1)} className="p-1.5 rounded-lg hover:bg-pine-100 dark:hover:bg-dcard2"><ChevronLeft size={15} /></button>
+      <button type="button" aria-label="Previous month" title="Previous month" onClick={() => shift(-1)} className="p-1.5 rounded-lg hover:bg-pine-100 dark:hover:bg-dcard2 cursor-pointer"><ChevronLeft size={15} /></button>
       <span className="font-display font-semibold text-sm min-w-[118px] text-center">{monthLabel(month)}</span>
-      <button onClick={() => shift(1)} className="p-1.5 rounded-lg hover:bg-pine-100 dark:hover:bg-dcard2"><ChevronRight size={15} /></button>
+      <button type="button" aria-label="Next month" title="Next month" onClick={() => shift(1)} className="p-1.5 rounded-lg hover:bg-pine-100 dark:hover:bg-dcard2 cursor-pointer"><ChevronRight size={15} /></button>
     </div>
   );
 }
@@ -247,11 +247,11 @@ export function Toasts() {
   const dismiss = useApp((s) => s.dismissToast);
   const style = { ok: "border-ok-500/40 text-ok-600", bad: "border-bad-500/40 text-bad-600", warn: "border-warn-500/40 text-warn-600", info: "border-info-500/40 text-info-600" };
   return (
-    <div className="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 w-[min(92vw,340px)] no-print">
+    <div role="status" aria-live="polite" className="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 w-[min(92vw,340px)] no-print">
       {toasts.map((t) => (
         <div key={t.id} className={cx("card anim-slide border-l-4 px-3.5 py-2.5 text-[13px] font-medium shadow-lg bg-card dark:bg-dcard flex items-start justify-between gap-2", style[t.tone])}>
           <span>{t.msg}</span>
-          <button onClick={() => dismiss(t.id)} className="text-mute hover:text-ink dark:hover:text-dink shrink-0 mt-0.5"><X size={13} /></button>
+          <button type="button" aria-label="Dismiss notification" onClick={() => dismiss(t.id)} className="text-mute hover:text-ink dark:hover:text-dink shrink-0 mt-0.5 cursor-pointer"><X size={13} /></button>
         </div>
       ))}
     </div>

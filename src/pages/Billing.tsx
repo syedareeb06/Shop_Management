@@ -88,9 +88,9 @@ export default function Billing() {
                     <td><StatusBadge status={live!.status} /></td>
                     <td>
                       <div className="flex justify-end gap-1">
-                        <button title="View / print bill" className="p-1.5 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40" onClick={() => setView(bill)}><FileText size={15} /></button>
-                        <button title="Send on WhatsApp" className="p-1.5 rounded-lg text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15" onClick={() => window.open(waLink(c.mobile, billMessage(db.settings, c, bill)), "_blank")}><MessageCircle size={15} /></button>
-                        {canDo("bills.manage") && <button title="Regenerate with latest entries" className="p-1.5 rounded-lg text-cream-600 hover:bg-cream-100 dark:hover:bg-cream-500/15" onClick={() => generateBills(month, c.id)}><Wand2 size={15} /></button>}
+                        <button type="button" aria-label={`View or print bill for ${c.name}`} title="View / print bill" className="p-2 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40 cursor-pointer" onClick={() => setView(bill)}><FileText size={15} /></button>
+                        <button type="button" aria-label={`Send bill via WhatsApp to ${c.name}`} title="Send on WhatsApp" className="p-2 rounded-lg text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15 cursor-pointer" onClick={() => window.open(waLink(c.mobile, billMessage(db.settings, c, bill)), "_blank")}><MessageCircle size={15} /></button>
+                        {canDo("bills.manage") && <button type="button" aria-label={`Regenerate bill for ${c.name}`} title="Regenerate with latest entries" className="p-2 rounded-lg text-cream-600 hover:bg-cream-100 dark:hover:bg-cream-500/15 cursor-pointer" onClick={() => generateBills(month, c.id)}><Wand2 size={15} /></button>}
                       </div>
                     </td>
                   </>

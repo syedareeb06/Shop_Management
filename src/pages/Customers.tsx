@@ -119,21 +119,21 @@ export default function Customers() {
                     </td>
                     <td>
                       <div className="flex items-center justify-end gap-1">
-                        <button title="Open WhatsApp" onClick={() => balance > 0 ? window.open(waLink(c.mobile, reminderMessage(db.settings, c, balance, monthNow())), "_blank") : toast(`${c.name} has no pending balance`, "info")}
-                          className="p-1.5 rounded-lg text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15 transition-colors"><MessageCircle size={15} /></button>
+                        <button type="button" aria-label={`Send WhatsApp reminder to ${c.name}`} title="Open WhatsApp" onClick={() => balance > 0 ? window.open(waLink(c.mobile, reminderMessage(db.settings, c, balance, monthNow())), "_blank") : toast(`${c.name} has no pending balance`, "info")}
+                          className="p-2 rounded-lg text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15 transition-colors cursor-pointer"><MessageCircle size={15} /></button>
                         {manage && (
-                          <button title="Edit customer" onClick={() => setForm({ open: true, editing: c })}
-                            className="p-1.5 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40 transition-colors">
+                          <button type="button" aria-label={`Edit ${c.name}`} title="Edit customer" onClick={() => setForm({ open: true, editing: c })}
+                            className="p-2 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40 transition-colors cursor-pointer">
                             <Pencil size={15} />
                           </button>
                         )}
                         {manage && (
-                          <button title={c.active ? "Deactivate" : "Activate"} onClick={() => setDeact(c)}
-                            className={`p-1.5 rounded-lg transition-colors ${c.active ? "text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15" : "text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15"}`}>
+                          <button type="button" aria-label={c.active ? `Deactivate ${c.name}` : `Activate ${c.name}`} title={c.active ? "Deactivate" : "Activate"} onClick={() => setDeact(c)}
+                            className={`p-2 rounded-lg transition-colors cursor-pointer ${c.active ? "text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15" : "text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15"}`}>
                             <Ban size={15} />
                           </button>
                         )}
-                        <button title="Open profile" onClick={() => nav("customer", { id: c.id })} className="p-1.5 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40 transition-colors"><ArrowUpRight size={15} /></button>
+                        <button type="button" aria-label={`Open profile for ${c.name}`} title="Open profile" onClick={() => nav("customer", { id: c.id })} className="p-2 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40 transition-colors cursor-pointer"><ArrowUpRight size={15} /></button>
                       </div>
                     </td>
                   </tr>

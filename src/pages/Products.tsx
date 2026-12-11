@@ -157,7 +157,7 @@ export default function Products() {
                       <td className="text-right">
                         <div className="flex justify-end gap-1">
                           <Btn size="xs" variant="outline" onClick={() => setStockFor(p)}>Stock</Btn>
-                          <button className="p-1.5 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40" onClick={() => setForm({ open: true, editing: p })}><Pencil size={14} /></button>
+                          <button type="button" aria-label={`Edit product ${p.name}`} className="p-2 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/40 cursor-pointer" onClick={() => setForm({ open: true, editing: p })}><Pencil size={14} /></button>
                         </div>
                       </td>
                     )}

@@ -43,7 +43,6 @@ export default function Dashboard() {
     const salPending = db.workers.filter((w) => w.active).reduce((s, w) => s + Math.max(0, salaryStatus(db, w.id, m).remaining), 0);
     const expMonth = db.expenses.filter((e) => e.date.startsWith(m)).reduce((s, e) => s + e.amount, 0);
     const supPay = db.suppliers.reduce((s, sp) => s + Math.max(0, supplierBalance(db, sp.id)), 0);
-    const pendingReq = db.accessRequests.filter((r) => r.status === "pending").length;
     const cash = dayCash(db, t);
     const monthMilkLitres = db.milkEntries.filter((e) => e.date.startsWith(m) && !e.absent).reduce((s, e) => s + e.qty, 0);
     const top = [...outstanding].sort((a, b) => b.balance - a.balance).filter((x) => x.balance > 0).slice(0, 5);
@@ -54,7 +53,7 @@ export default function Dashboard() {
     }));
     const recentPayments = [...db.payments].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
     const monthCollected = dSum(split);
-    return { today, split, monthCollected, totalOut, monthPnl, low, invValue, advMonth, salPending, expMonth, supPay, pendingReq, cash, monthMilkLitres, top, sales14, litresSeries, recentPayments, outstanding };
+    return { today, split, monthCollected, totalOut, monthPnl, low, invValue, advMonth, salPending, expMonth, supPay, cash, monthMilkLitres, top, sales14, litresSeries, recentPayments, outstanding };
   }, [db, t, m]);
 
   const activeCustomers = db.customers.filter((c) => c.active).length;

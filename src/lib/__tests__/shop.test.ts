@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { hashPassword, isHashedPassword, verifyPassword } from "../auth";
-import { buildSeed } from "../seed";
+import { buildSeed, normalizeDb } from "../seed";
 import {
   customerBalance,
   supplierBalance,
@@ -66,7 +66,6 @@ describe("shop ledger math & permissions (calc.ts)", () => {
       mobile: "9999999999",
       address: "",
       active: true,
-      loginEnabled: false,
       openingBalance: 100,
       defaultMilkQty: 2,
       notes: "",
@@ -163,7 +162,22 @@ describe("shop ledger math & permissions (calc.ts)", () => {
     expect(canEditMilkDate("milkstaff", shiftDate(today, -2))).toBe(true);
     expect(canEditMilkDate("milkstaff", shiftDate(today, -3))).toBe(false);
     expect(canEditMilkDate("milkstaff", shiftDate(today, 1))).toBe(false);
-    expect(canEditMilkDate("customer", today)).toBe(false);
+    expect(canEditMilkDate(undefined, today)).toBe(false);
+  });
+
+  it("strips legacy customer logins and accessRequests on normalizeDb", () => {
+    const legacy = {
+      ...buildSeed(),
+      accessRequests: [{ id: "r1", name: "Test", mobile: "9999999999", requestedAt: "2026-12-01", status: "pending" }],
+      users: [
+        { id: "u1", name: "Bilal Ahmed", username: "bilal", password: "", role: "owner" as const, active: true, createdAt: "2026-12-01" },
+        { id: "u2", name: "Old Cust", username: "9999999999", password: "123", role: "customer" as any, active: true, createdAt: "2026-12-01" },
+      ],
+    };
+    const cleaned = normalizeDb(legacy as any);
+    expect("accessRequests" in cleaned).toBe(false);
+    expect(cleaned.users).toHaveLength(1);
+    expect(cleaned.users[0].role).toBe("owner");
   });
 });
 

@@ -154,8 +154,8 @@ export function MilkReceiptsTab() {
                   <td className="num text-right text-ok-600">{inr(r.paid)} <span className="text-[10px] text-mute">{r.paid ? METHOD_LABEL[r.method] : ""}</span></td>
                   <td className={`num text-right font-semibold ${r.amount - r.paid > 0 ? "text-bad-600" : "text-mute"}`}>{inr(round2(r.amount - r.paid))}</td>
                   <td className="whitespace-nowrap text-right">
-                    <button className="p-1.5 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/35 mr-1 cursor-pointer" onClick={() => setSlip(r)} title="Print / PDF Slip"><Printer size={14} /></button>
-                    <button className="p-1.5 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15 cursor-pointer" onClick={() => setDel(r)} title="Delete"><Trash2 size={14} /></button>
+                    <button type="button" aria-label={`Print milk receipt slip for ${name(r.supplierId)}`} className="p-2 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/35 mr-1 cursor-pointer" onClick={() => setSlip(r)} title="Print / PDF Slip"><Printer size={14} /></button>
+                    <button type="button" aria-label={`Delete milk receipt for ${name(r.supplierId)}`} className="p-2 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15 cursor-pointer" onClick={() => setDel(r)} title="Delete"><Trash2 size={14} /></button>
                   </td>
                 </tr>
               ))}

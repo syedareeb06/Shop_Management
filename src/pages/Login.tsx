@@ -164,7 +164,7 @@ export default function Login() {
       </div>
 
       {/* form panel */}
-      <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 relative overflow-hidden">
+      <div className="flex-1 flex flex-col justify-center items-center px-4 py-8 pt-16 sm:p-10 relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
           <FluxLines
             lightMode={theme === "light"}

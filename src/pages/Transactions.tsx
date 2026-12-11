@@ -45,14 +45,14 @@ function CartModal({ open, onClose, presetCustomer }: { open: boolean; onClose: 
         {lines.map((l, i) => {
           const p = db.products.find((x) => x.id === l.productId);
           return (
-            <div key={i} className="grid grid-cols-[1fr_86px_96px_100px_36px] gap-2 items-center">
-              <select className="inp" value={l.productId} onChange={(e) => { const np = db.products.find((x) => x.id === e.target.value); setLine(i, { productId: e.target.value, price: np?.price ?? l.price }); }}>
+            <div key={i} className="grid grid-cols-2 sm:grid-cols-[1fr_86px_96px_100px_36px] gap-2 items-center p-2 sm:p-0 rounded-lg bg-paper/50 sm:bg-transparent dark:bg-dcard2/40 sm:dark:bg-transparent">
+              <select aria-label="Product" className="inp col-span-2 sm:col-span-1" value={l.productId} onChange={(e) => { const np = db.products.find((x) => x.id === e.target.value); setLine(i, { productId: e.target.value, price: np?.price ?? l.price }); }}>
                 {db.products.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.name} — {inr(x.price)}/{x.unit} ({qty(x.stock)} left)</option>)}
               </select>
-              <input type="number" step="0.25" min="0" className="inp num" value={l.qty} onChange={(e) => setLine(i, { qty: +e.target.value || 0 })} />
-              <input type="number" className="inp num" value={l.price} onChange={(e) => setLine(i, { price: +e.target.value || 0 })} title="Unit price (editable — saved as snapshot)" />
+              <input type="number" step="0.25" min="0" aria-label="Quantity" className="inp num" value={l.qty} onChange={(e) => setLine(i, { qty: +e.target.value || 0 })} />
+              <input type="number" aria-label="Unit price" className="inp num" value={l.price} onChange={(e) => setLine(i, { price: +e.target.value || 0 })} title="Unit price (editable — saved as snapshot)" />
               <span className="num font-bold text-right text-[14px]">{inr(l.qty * l.price)}</span>
-              <button className="p-1.5 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15 disabled:opacity-30" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>✕</button>
+              <button type="button" aria-label={`Remove line ${i + 1}`} className="p-2 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15 disabled:opacity-30 justify-self-end cursor-pointer" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>✕</button>
             </div>
           );
         })}

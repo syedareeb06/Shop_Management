@@ -158,7 +158,6 @@ export const useApp = create<AppState>()(
         login: async (username, password) => {
           const u = get().db.users.find((x) => x.username.toLowerCase() === username.trim().toLowerCase());
           if (!u) return "Invalid username or password.";
-          if (u.role === "customer") return "Customer portal is disabled. Only owner and staff can sign in.";
           if (!u.active) return "This account has been disabled. Contact the shop owner.";
           if (!u.password) return "Owner password is not set yet. Finish setup first.";
           const check = await verifyPassword(password, u.password);
@@ -209,7 +208,7 @@ export const useApp = create<AppState>()(
           } else {
             const code = nextCode("C", db.customers.map((c) => c.code));
             set((s) => ({
-              db: { ...s.db, customers: [...s.db.customers, { id: uid(), code, name: data.name, mobile: data.mobile, address: data.address ?? "", active: true, loginEnabled: false, openingBalance: data.openingBalance ?? 0, defaultMilkQty: data.defaultMilkQty ?? 0, notes: data.notes ?? "", createdAt: todayISO() }] },
+              db: { ...s.db, customers: [...s.db.customers, { id: uid(), code, name: data.name, mobile: data.mobile, address: data.address ?? "", active: true, openingBalance: data.openingBalance ?? 0, defaultMilkQty: data.defaultMilkQty ?? 0, notes: data.notes ?? "", createdAt: todayISO() }] },
             }));
             log("CREATE", "customer", code, `Added customer ${data.name}`);
           }
@@ -580,7 +579,6 @@ export const useApp = create<AppState>()(
         },
         addUser: async (u) => {
           if (!guard("settings.manage")) return "Not allowed";
-          if (u.role === "customer") return "Customer accounts are disabled in shop-only mode";
           const db = get().db;
           if (db.users.some((x) => x.username.toLowerCase() === u.username.trim().toLowerCase())) return "Username already taken";
           if (!u.name.trim() || !u.username.trim()) return "Enter name and username";
@@ -629,7 +627,7 @@ export const useApp = create<AppState>()(
           let max = db.customers.reduce((m, c) => Math.max(m, parseInt(c.code.split("-")[1] || "0", 10) || 0), 0);
           for (const r of rows) {
             if (db.customers.some((c) => c.mobile === r.mobile)) continue;
-            added.push({ id: uid(), code: `C-${String(++max).padStart(3, "0")}`, name: r.name, mobile: r.mobile, address: r.address, active: true, loginEnabled: false, openingBalance: r.openingBalance, defaultMilkQty: r.defaultMilkQty, notes: "Imported from Excel", createdAt: todayISO() });
+            added.push({ id: uid(), code: `C-${String(++max).padStart(3, "0")}`, name: r.name, mobile: r.mobile, address: r.address, active: true, openingBalance: r.openingBalance, defaultMilkQty: r.defaultMilkQty, notes: "Imported from Excel", createdAt: todayISO() });
             n++;
           }
           if (n) {
@@ -709,7 +707,7 @@ export const useApp = create<AppState>()(
           set((s) => ({
             db: {
               ...fresh,
-              users: s.db.users.filter((u) => u.role !== "customer"),
+              users: s.db.users,
               settings: { ...fresh.settings, shopName: s.db.settings.shopName, ownerName: s.db.settings.ownerName },
             },
           }));
