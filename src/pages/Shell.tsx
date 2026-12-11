@@ -6,7 +6,8 @@ import {
 } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { can, notices, customerBalance, lowStock, dayCash, todayISO, type Notice } from "../lib/calc";
-import { cx, Badge, Avatar, Toasts, Btn } from "../components/ui";
+import { cx, Badge, Avatar, Toasts, Btn, LangSelect } from "../components/ui";
+import { useT } from "../lib/i18n";
 import PageBackground from "../components/PageBackground";
 import AnimatedList from "../components/reactbits/AnimatedList";
 import { CloudBadge } from "../components/CloudUI";
@@ -236,6 +237,7 @@ function NotifBell() {
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const { route, params, nav, sidebarOpen, setSidebar, theme, toggleTheme, logout, currentUser } = useApp();
+  const { t } = useT();
   const db = useDb();
   const user = currentUser();
   const role = user?.role ?? "cashier";
@@ -284,7 +286,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             if (!items.length) return null;
             return (
               <div key={g.title}>
-                <p className="px-2.5 text-[10px] font-bold uppercase tracking-[.14em] text-pine-400/90 mb-1.5">{g.title}</p>
+                <p className="px-2.5 text-[10px] font-bold uppercase tracking-[.14em] text-pine-400/90 mb-1.5">{t(g.title)}</p>
                 <div className="space-y-0.5">
                   {items.map((it) => {
                     const active = it.label === "Access Requests"
@@ -298,7 +300,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                           active ? "bg-white/12 text-white shadow-xs font-semibold" : "text-pine-200/90 hover:bg-white/[0.06] hover:text-white"
                         )}>
                         <it.icon size={15} className={active ? "text-cream-400" : "text-pine-300/80"} />
-                        <span className="truncate">{it.label}</span>
+                        <span className="truncate">{t(it.label)}</span>
                         {count > 0 && (
                           <span className={cx("ml-auto text-[10px] px-1.5 py-px rounded-full font-bold num", active ? "bg-cream-400 text-pine-950" : "bg-bad-500/90 text-white")}>
                             {count}
@@ -320,10 +322,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               onClick={() => nav("cashbook")}
               className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-[11px] transition-colors"
             >
-              <span className="text-pine-300">Today's register</span>
+              <span className="text-pine-300">{t("Today's register")}</span>
               <span className={cx("font-semibold flex items-center gap-1", todayCashClosed ? "text-emerald-300" : "text-cream-400")}>
                 <span className={cx("w-1.5 h-1.5 rounded-full", todayCashClosed ? "bg-emerald-400" : "bg-cream-400 pulse-dot")} />
-                {todayCashClosed ? "Closed" : "Open"}
+                {todayCashClosed ? t("Closed") : t("Open")}
               </span>
             </button>
           )}
@@ -343,9 +345,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
         <header className="sticky top-0 z-20 h-16 flex items-center gap-3 px-4 sm:px-6 bg-paper/85 dark:bg-dpaper/85 backdrop-blur-md border-b border-line dark:border-dline">
           <button className="lg:hidden p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2" aria-label="Open menu" onClick={() => setSidebar(true)}><Menu size={18} /></button>
-          <div className="lg:hidden font-display font-bold text-sm truncate">{activeLabel}</div>
+          <div className="lg:hidden font-display font-bold text-sm truncate">{t(activeLabel)}</div>
           <div className="hidden lg:flex items-center gap-2 text-[13px] text-mute dark:text-dmute">
-            <span className="text-ink dark:text-dink font-semibold">{activeLabel}</span>
+            <span className="text-ink dark:text-dink font-semibold">{t(activeLabel)}</span>
             <span className="text-line dark:text-dline">/</span>
             <span>{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
           </div>
@@ -353,11 +355,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <GlobalSearch />
             {can(role, "payments.record") && (
               <Btn size="sm" variant="soft" className="hidden sm:inline-flex" onClick={() => nav("sales", { tab: "payments" })}>
-                <Plus size={14} /> Quick payment
+                <Plus size={14} /> {t("Quick payment")}
               </Btn>
             )}
             <CloudBadge />
             <NotifBell />
+            <LangSelect />
             <button
               onClick={toggleTheme}
               aria-label="Toggle dark mode"
@@ -365,7 +368,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] border border-line dark:border-dline bg-card/85 dark:bg-dcard2/85 text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors cursor-pointer"
             >
               {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}
-              <span className="hidden sm:inline">{theme === "dark" ? "Light" : "Dark"}</span>
+              <span className="hidden sm:inline">{theme === "dark" ? t("Light mode") : t("Dark mode")}</span>
             </button>
           </div>
         </header>
@@ -376,10 +379,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <button onClick={() => nav("about")} className="inline-flex items-center gap-1 font-semibold hover:text-pine-700 dark:hover:text-emerald-300 transition-colors cursor-pointer">
-              <Info size={12} /> About &amp; Contact
+              <Info size={12} /> {t("About Store")}
             </button>
             <button onClick={() => nav("terms")} className="inline-flex items-center gap-1 font-semibold hover:text-pine-700 dark:hover:text-emerald-300 transition-colors cursor-pointer">
-              <FileText size={12} /> Terms &amp; Conditions
+              <FileText size={12} /> {t("Terms & Policy")}
             </button>
             <a href={BILAL_DAIRY_MAPS_URL} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-semibold text-pine-700 dark:text-emerald-300 hover:underline">
               <MapPin size={12} /> BILAL DAIRY on Google <ExternalLink size={10} />

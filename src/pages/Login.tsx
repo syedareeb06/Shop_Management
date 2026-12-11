@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users, Loader2, Truck, MessageCircle, Wallet, Info, FileText, MapPin, ExternalLink } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
-import { Btn, Field, Modal } from "../components/ui";
+import { Btn, Field, Modal, LangSelect } from "../components/ui";
+import { useT } from "../lib/i18n";
 import FluxLines from "../components/FluxLines";
 import CrystalizedBall from "../components/reactbits/CrystalizedBall";
 import RotatingText from "../components/reactbits/RotatingText";
@@ -14,6 +15,7 @@ import { salesOn, customerBalance, todayISO, monthNow, monthLabel } from "../lib
 export default function Login() {
   const db = useDb();
   const { login, requestAccess, toast, theme, toggleTheme } = useApp();
+  const { t } = useT();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPwd, setShowPwd] = useState(false);
@@ -162,15 +164,18 @@ export default function Login() {
             opacity={theme === "dark" ? 0.14 : 0.1}
           />
         </div>
-        <button
-          onClick={toggleTheme}
-          aria-label="Toggle dark mode"
-          className="fixed top-4 right-4 z-20 inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] border border-line dark:border-dline bg-card/90 dark:bg-dcard/90 backdrop-blur-md text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors shadow-sm cursor-pointer"
-          title="Toggle dark mode"
-        >
-          {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}
-          <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
-        </button>
+        <div className="fixed top-4 right-4 z-20 flex items-center gap-2">
+          <LangSelect className="backdrop-blur-md shadow-sm !py-2" />
+          <button
+            onClick={toggleTheme}
+            aria-label="Toggle dark mode"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] border border-line dark:border-dline bg-card/90 dark:bg-dcard/90 backdrop-blur-md text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors shadow-sm cursor-pointer"
+            title="Toggle dark mode"
+          >
+            {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}
+            <span>{theme === "dark" ? t("Light mode") : t("Dark mode")}</span>
+          </button>
+        </div>
 
         <div className="w-full max-w-[420px] anim-rise relative z-10">
           <div className="lg:hidden flex items-center gap-3 mb-7">
@@ -194,7 +199,7 @@ export default function Login() {
                   <input className="inp pl-10" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. admin or customer mobile" autoFocus />
                 </div>
               </Field>
-              <Field label="Password">
+              <Field label={t("Password")}>
                 <div className="relative">
                   <KeyRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
                   <input type={showPwd ? "text" : "password"} className="inp pl-10 pr-10" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
@@ -214,7 +219,7 @@ export default function Login() {
                 </p>
               )}
               <Btn type="submit" className="w-full !py-2.5" disabled={busy}>
-                {busy ? <><Loader2 size={15} className="animate-spin" /> Verifying credentials…</> : <>Sign in <ArrowRight size={15} /></>}
+                {busy ? <><Loader2 size={15} className="animate-spin" /> Verifying credentials…</> : <>{t("Sign in")} <ArrowRight size={15} /></>}
               </Btn>
             </form>
 

@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
-import { Wallet, ArrowDownLeft, ArrowUpRight, Lock, CheckCircle2, AlertTriangle, Download, Store } from "lucide-react";
+import { Wallet, ArrowDownLeft, ArrowUpRight, Lock, CheckCircle2, AlertTriangle, Download, Store, Printer } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
 import { Btn, Card, CardHead, Badge, Modal, Field, TableWrap, StatusBadge } from "../components/ui";
+import { CashReportModal } from "../components/docmodals";
+import { useT } from "../lib/i18n";
 import SlideCommit from "../components/reactbits/SlideCommit";
 import { inr, fmtDateFull, METHOD_LABEL } from "../lib/format";
 import { dayCash, todayISO, shiftDate } from "../lib/calc";
@@ -43,8 +45,10 @@ function DailySalesCard({ date }: { date: string }) {
 export default function CashBook() {
   const db = useDb();
   const { closeDay, canDo, theme } = useApp();
+  const { t } = useT();
   const [date, setDate] = useState(todayISO());
   const [open, setOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [actual, setActual] = useState(0);
   const [note, setNote] = useState("");
 
@@ -60,9 +64,10 @@ export default function CashBook() {
 
   return (
     <div>
-      <PageHead title="Daily Cash Book" sub="Opening + cash in − cash out = expected closing · digital payments tracked separately">
-        <Btn variant="outline" onClick={() => exportXLSX("cash-closings", [{ name: "Closings", rows: db.closings.map((c) => ({ Date: c.date, Opening: c.opening, "Cash in": c.cashIn, "Cash out": c.cashOut, Expected: c.expected, "Left in box": c.actual, Difference: +(c.actual - c.expected).toFixed(2), Note: c.note, "Closed by": c.closedBy })) }])}><Download size={14} /> Excel</Btn>
-        {canDo("cash.manage") && !dc.closing && <Btn onClick={() => { setActual(dc.expected); setNote(""); setOpen(true); }}><Lock size={14} /> Close day — cash in box</Btn>}
+      <PageHead title={t("Cash Book")} sub="Opening + cash in − cash out = expected closing · digital payments tracked separately">
+        <Btn variant="outline" onClick={() => setReportOpen(true)}><Printer size={14} /> {t("Print Day Report")}</Btn>
+        <Btn variant="outline" onClick={() => exportXLSX("cash-closings", [{ name: "Closings", rows: db.closings.map((c) => ({ Date: c.date, Opening: c.opening, "Cash in": c.cashIn, "Cash out": c.cashOut, Expected: c.expected, "Left in box": c.actual, Difference: +(c.actual - c.expected).toFixed(2), Note: c.note, "Closed by": c.closedBy })) }])}><Download size={14} /> {t("Excel")}</Btn>
+        {canDo("cash.manage") && !dc.closing && <Btn onClick={() => { setActual(dc.expected); setNote(""); setOpen(true); }}><Lock size={14} /> {t("Close day — cash in box")}</Btn>}
       </PageHead>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -81,12 +86,12 @@ export default function CashBook() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 stagger">
-        <Card className="p-4"><p className="text-[11px] font-bold uppercase tracking-widest text-mute">Opening cash</p><p className="num font-display font-bold text-xl mt-1">{inr(dc.opening)}</p><p className="text-[10.5px] text-mute mt-1">from previous closing</p></Card>
-        <Card className="p-4 border-l-4 !border-l-ok-500"><p className="text-[11px] font-bold uppercase tracking-widest text-mute">Cash in</p><p className="num font-display font-bold text-xl mt-1 text-ok-600">+{inr(dc.cashIn)}</p><p className="text-[10.5px] text-mute mt-1">{inRows.length} customer payments</p></Card>
-        <Card className="p-4 border-l-4 !border-l-bad-500"><p className="text-[11px] font-bold uppercase tracking-widest text-mute">Cash out</p><p className="num font-display font-bold text-xl mt-1 text-bad-600 dark:text-red-300">−{inr(dc.cashOut)}</p><p className="text-[10.5px] text-mute mt-1">{outRows.length} payments out</p></Card>
-        <Card className="p-4 border-l-4 !border-l-info-500"><p className="text-[11px] font-bold uppercase tracking-widest text-mute">Expected closing</p><p className="num font-display font-bold text-xl mt-1 text-info-600">{inr(dc.expected)}</p><p className="text-[10.5px] text-mute mt-1">should be in the drawer</p></Card>
+        <Card className="p-4"><p className="text-[11px] font-bold uppercase tracking-widest text-mute">{t("Opening cash")}</p><p className="num font-display font-bold text-xl mt-1">{inr(dc.opening)}</p><p className="text-[10.5px] text-mute mt-1">from previous closing</p></Card>
+        <Card className="p-4 border-l-4 !border-l-ok-500"><p className="text-[11px] font-bold uppercase tracking-widest text-mute">{t("Cash in")}</p><p className="num font-display font-bold text-xl mt-1 text-ok-600">+{inr(dc.cashIn)}</p><p className="text-[10.5px] text-mute mt-1">{inRows.length} customer payments</p></Card>
+        <Card className="p-4 border-l-4 !border-l-bad-500"><p className="text-[11px] font-bold uppercase tracking-widest text-mute">{t("Cash out")}</p><p className="num font-display font-bold text-xl mt-1 text-bad-600 dark:text-red-300">−{inr(dc.cashOut)}</p><p className="text-[10.5px] text-mute mt-1">{outRows.length} payments out</p></Card>
+        <Card className="p-4 border-l-4 !border-l-info-500"><p className="text-[11px] font-bold uppercase tracking-widest text-mute">{t("Expected in box")}</p><p className="num font-display font-bold text-xl mt-1 text-info-600">{inr(dc.expected)}</p><p className="text-[10.5px] text-mute mt-1">should be in the drawer</p></Card>
         <Card className={`p-4 border-l-4 ${dc.closing ? (diff === 0 ? "!border-l-ok-500" : "!border-l-warn-500") : "!border-l-line"}`}>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-mute">Cash left in box</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-mute">{t("Left in box")}</p>
           <p className="num font-display font-bold text-xl mt-1">{dc.closing ? inr(dc.closing.actual) : "—"}</p>
           <p className="text-[10.5px] text-mute mt-1">{dc.closing ? `by ${dc.closing.closedBy}` : "close the day to record tonight's cash"}</p>
         </Card>
@@ -197,6 +202,17 @@ export default function CashBook() {
           />
         </div>
       </Modal>
+      {reportOpen && (
+        <CashReportModal
+          date={date}
+          dc={dc}
+          inRows={inRows}
+          outRows={outRows}
+          settings={db.settings}
+          customerName={(id) => db.customers.find((c) => c.id === id)?.name ?? "?"}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
     </div>
   );
 }

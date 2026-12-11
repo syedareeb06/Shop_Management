@@ -7,11 +7,13 @@ import { BillModal } from "../components/docmodals";
 import { inr, fmtDateFull, waLink, billMessage } from "../lib/format";
 import { monthNow, addMonths, monthLabel, billLive, customerBalance, todayISO } from "../lib/calc";
 import { exportXLSX } from "../lib/excel";
+import { useT } from "../lib/i18n";
 import type { Bill } from "../lib/types";
 
 export default function Billing() {
   const db = useDb();
   const { generateBills, canDo } = useApp();
+  const { t } = useT();
   const [month, setMonth] = useState(addMonths(monthNow(), -1));
   const [filter, setFilter] = useState<"all" | "pending" | "partial" | "paid" | "missing">("all");
   const [view, setView] = useState<Bill | null>(null);
@@ -45,8 +47,8 @@ export default function Billing() {
 
   return (
     <div>
-      <PageHead title="Monthly Bills" sub="Bills are permanent snapshots — previous balance, milk, products, charges and payments frozen at generation">
-        <Btn variant="outline" onClick={() => exportXLSX(`bills-${month}`, [{ name: monthLabel(month), rows: rows.filter((r) => r.bill).map(({ c, bill, live }) => ({ Customer: c.name, Code: c.code, "Milk (L)": bill!.milkLitres, "Milk (₹)": bill!.milkAmount, "Products (₹)": bill!.purchasesAmount, "Others (₹)": bill!.othersAmount, "Prev balance": bill!.previousBalance, Total: bill!.total, Paid: live!.paid, Pending: Math.max(0, live!.remaining), Status: live!.status })) }])}><Download size={14} /> Excel</Btn>
+      <PageHead title={t("Monthly Bills")} sub="Bills are permanent snapshots — previous balance, milk, products, charges and payments frozen at generation">
+        <Btn variant="outline" onClick={() => exportXLSX(`bills-${month}`, [{ name: monthLabel(month), rows: rows.filter((r) => r.bill).map(({ c, bill, live }) => ({ Customer: c.name, Code: c.code, "Milk (L)": bill!.milkLitres, "Milk (₹)": bill!.milkAmount, "Products (₹)": bill!.purchasesAmount, "Others (₹)": bill!.othersAmount, "Prev balance": bill!.previousBalance, Total: bill!.total, Paid: live!.paid, Pending: Math.max(0, live!.remaining), Status: live!.status })) }])}><Download size={14} /> {t("Excel")}</Btn>
         {canDo("bills.manage") && <Btn onClick={() => generateBills(month)}><Wand2 size={14} /> Generate all bills</Btn>}
       </PageHead>
 

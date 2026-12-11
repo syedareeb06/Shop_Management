@@ -1,7 +1,8 @@
 import React, { useEffect } from "react";
-import { X, ChevronLeft, ChevronRight, Search, Inbox } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Search, Inbox, Globe } from "lucide-react";
 import { useApp } from "../lib/store";
 import { monthLabel } from "../lib/calc";
+import { LANG_OPTIONS, type Lang } from "../lib/i18n";
 import GooeyNav from "./reactbits/GooeyNav";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
@@ -267,5 +268,33 @@ export function Money({ v, strong, className }: { v: number; strong?: boolean; c
     <span className={cx("num", strong && "font-bold", neg ? "text-ok-600 dark:text-emerald-300" : v > 0 ? "" : "text-mute dark:text-dmute", className)}>
       {neg ? "−" : ""}₹{Math.abs(v).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
     </span>
+  );
+}
+
+export function LangSelect({ className }: { className?: string }) {
+  const lang = useApp((s) => s.lang);
+  const setLang = useApp((s) => s.setLang);
+  return (
+    <div
+      className={cx(
+        "relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] border border-line dark:border-dline bg-card/85 dark:bg-dcard/85 text-[12px] font-semibold text-ink dark:text-dink hover:border-pine-400 transition-colors",
+        className
+      )}
+      title="Select Language"
+    >
+      <Globe size={13} className="text-pine-600 dark:text-pine-300 shrink-0" />
+      <select
+        aria-label="Language"
+        value={lang}
+        onChange={(e) => setLang(e.target.value as Lang)}
+        className="bg-transparent text-inherit font-semibold outline-none cursor-pointer pr-1 text-[12px] leading-none"
+      >
+        {LANG_OPTIONS.map((o) => (
+          <option key={o.code} value={o.code} className="bg-card text-ink dark:bg-dcard dark:text-dink">
+            {o.native}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }

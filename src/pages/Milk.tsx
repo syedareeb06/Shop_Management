@@ -7,6 +7,7 @@ import { inr, qty, fmtDateFull } from "../lib/format";
 import { daysInMonth, monthNow, todayISO, pad, milkForMonth, rateForDate, monthLabel, canEditMilkDate, shiftDate } from "../lib/calc";
 import { MilkReceiptsTab } from "./MilkReceipts";
 import { exportXLSX, buildMilkSheets } from "../lib/excel";
+import { useT } from "../lib/i18n";
 import type { MilkRate } from "../lib/types";
 
 const money = (n: number) => `₹${Number.isInteger(n) ? n : n.toFixed(1)}`;
@@ -448,14 +449,15 @@ function ReportsTab() {
 
 export default function MilkPage() {
   const { params, canDo } = useApp();
+  const { t } = useT();
   const [tab, setTab] = useState(params.tab ?? "sheet");
   return (
     <div>
-      <PageHead title="Milk Book" sub="Daily quantities, absences, rates and monthly milk revenue — the heart of the shop" />
+      <PageHead title={t("Milk Book")} sub="Daily quantities, absences, rates and monthly milk revenue — the heart of the shop" />
       <Tabs active={tab} onChange={setTab} tabs={[
         { id: "sheet", label: "Daily Milk Sheet", icon: MilkIcon },
-        ...(canDo("milk.edit") ? [{ id: "daily", label: "Daily Entry", icon: CalendarDays }] : []),
-        ...(canDo("suppliers.manage") ? [{ id: "supplier", label: "Supplier Milk", icon: Truck }] : []),
+        ...(canDo("milk.edit") ? [{ id: "daily", label: t("Daily Entry"), icon: CalendarDays }] : []),
+        ...(canDo("suppliers.manage") ? [{ id: "supplier", label: t("Milk Receipts"), icon: Truck }] : []),
         { id: "rates", label: "Milk Rates", icon: IndianRupee },
         { id: "reports", label: "Milk Reports", icon: FileBarChart2 },
       ]} />

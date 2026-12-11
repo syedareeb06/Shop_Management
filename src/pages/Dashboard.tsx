@@ -15,6 +15,7 @@ import Crosshair from "../components/reactbits/Crosshair";
 import ElectricBorder from "../components/reactbits/ElectricBorder";
 import { StoreHighlightsLoop, BILAL_DAIRY_MAPS_URL } from "./InfoPages";
 import { inr, qty, fmtDate } from "../lib/format";
+import { useT } from "../lib/i18n";
 import {
   todayISO, monthNow, salesOn, salesSeries, methodSplit, outstandingByCustomer,
   inventoryValue, lowStock, supplierBalance, salaryStatus, pnl, monthLabel, dayCash,
@@ -23,6 +24,7 @@ import {
 export default function Dashboard() {
   const db = useDb();
   const { nav, canDo, currentUser, theme } = useApp();
+  const { t: tr } = useT();
   const user = currentUser();
   const dark = theme === "dark";
   const chartRef = useRef<HTMLDivElement>(null);
@@ -60,22 +62,22 @@ export default function Dashboard() {
   return (
     <div>
       <PageHead
-        title={`Welcome back, ${user?.name.split(" ")[0] ?? "Team"}`}
+        title={`${tr("Welcome back")}, ${user?.name.split(" ")[0] ?? "Team"}`}
         sub={`${monthLabel(m)} · ${activeCustomers} active customer accounts · Live ledger overview`}
       >
         {canDo("milk.view") && (
           <Btn size="sm" variant="outline" onClick={() => nav("milk")}>
-            <Milk size={14} /> Milk Sheet
+            <Milk size={14} /> {tr("Milk Sheet")}
           </Btn>
         )}
         {canDo("purchases.record") && (
           <Btn size="sm" variant="soft" onClick={() => nav("sales", { tab: "purchases" })}>
-            <ShoppingCart size={14} /> Add Sale
+            <ShoppingCart size={14} /> {tr("Add Sale")}
           </Btn>
         )}
         {canDo("payments.record") && (
           <Btn size="sm" onClick={() => nav("sales", { tab: "payments" })}>
-            <Wallet size={14} /> Record Payment
+            <Wallet size={14} /> {tr("Record Payment")}
           </Btn>
         )}
       </PageHead>
@@ -83,7 +85,7 @@ export default function Dashboard() {
       {/* Primary Financial KPIs */}
       <AnimatedContent trigger="mount" distance={22} duration={0.5} stagger={0.07} className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <StatCard
-          label="Today's sales"
+          label={tr("Today's Sales")}
           value={inr(d.today.total)}
           icon={TrendingUp}
           tone="pine"
@@ -99,7 +101,7 @@ export default function Dashboard() {
           onClick={() => nav("reports")}
         />
         <StatCard
-          label="Customer receivables"
+          label={tr("Customer Receivables")}
           value={inr(d.totalOut)}
           icon={Users}
           tone={d.totalOut > 0 ? "bad" : "ok"}
@@ -107,7 +109,7 @@ export default function Dashboard() {
           onClick={() => nav("customers")}
         />
         <StatCard
-          label="Net operating profit"
+          label={tr("Net Operating Profit")}
           value={inr(d.monthPnl.net)}
           icon={d.monthPnl.net >= 0 ? TrendingUp : TrendingDown}
           tone={d.monthPnl.net >= 0 ? "ok" : "bad"}
@@ -124,8 +126,8 @@ export default function Dashboard() {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-mute dark:text-dmute">Cash Drawer</span>
-              <Badge tone={d.cash.closing ? "ok" : "warn"}>{d.cash.closing ? "Closed" : "Open"}</Badge>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-mute dark:text-dmute">{tr("Cash Drawer")}</span>
+              <Badge tone={d.cash.closing ? "ok" : "warn"}>{d.cash.closing ? tr("Closed") : tr("Open")}</Badge>
             </div>
             <p className="num font-display font-bold text-[16px] mt-0.5">{inr(d.cash.expected)}</p>
             <p className="text-[11px] text-mute dark:text-dmute truncate">UPI today {inr(d.cash.upiIn)}</p>
@@ -138,7 +140,7 @@ export default function Dashboard() {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-mute dark:text-dmute">Inventory</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-mute dark:text-dmute">{tr("Inventory")}</span>
               {d.low.length > 0 ? <Badge tone="bad">{d.low.length} low</Badge> : <Badge tone="ok">Healthy</Badge>}
             </div>
             <p className="num font-display font-bold text-[16px] mt-0.5">{inr(d.invValue)}</p>
@@ -152,7 +154,7 @@ export default function Dashboard() {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-mute dark:text-dmute">Payroll & Opex</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-mute dark:text-dmute">{tr("Payroll & Opex")}</span>
               <ChevronRight size={13} className="text-mute" />
             </div>
             <p className="num font-display font-bold text-[16px] mt-0.5">{inr(d.salPending)} <span className="text-[11px] font-body font-normal text-mute">sal. due</span></p>
@@ -166,7 +168,7 @@ export default function Dashboard() {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-mute dark:text-dmute">Portal Requests</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-mute dark:text-dmute">{tr("Portal Requests")}</span>
               <Badge tone={d.pendingReq ? "warn" : "ok"}>{d.pendingReq ? "Action" : "Clear"}</Badge>
             </div>
             <p className="num font-display font-bold text-[16px] mt-0.5">{d.pendingReq} <span className="text-[11px] font-body font-normal text-mute">pending</span></p>

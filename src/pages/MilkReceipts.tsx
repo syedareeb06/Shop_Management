@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Download, Trash2, Plus } from "lucide-react";
+import { Download, Trash2, Plus, Printer } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { Btn, Card, CardHead, Badge, MonthNav, Field, TableWrap, Confirm } from "../components/ui";
+import { MilkReceiptSlipModal } from "../components/docmodals";
 import { inr, qty, fmtDateFull, METHOD_LABEL } from "../lib/format";
 import { monthNow, todayISO, monthLabel, round2 } from "../lib/calc";
 import { exportXLSX } from "../lib/excel";
@@ -24,6 +25,7 @@ export function MilkReceiptsTab() {
   const [month, setMonth] = useState(monthNow());
   const [filter, setFilter] = useState("");
   const [del, setDel] = useState<MilkReceipt | null>(null);
+  const [slip, setSlip] = useState<MilkReceipt | null>(null);
 
   const set = (patch: Partial<typeof f>) => setF((cur) => {
     const next = { ...cur, ...patch };
@@ -151,7 +153,10 @@ export function MilkReceiptsTab() {
                   <td className="num text-right font-semibold">{inr(r.amount)}</td>
                   <td className="num text-right text-ok-600">{inr(r.paid)} <span className="text-[10px] text-mute">{r.paid ? METHOD_LABEL[r.method] : ""}</span></td>
                   <td className={`num text-right font-semibold ${r.amount - r.paid > 0 ? "text-bad-600" : "text-mute"}`}>{inr(round2(r.amount - r.paid))}</td>
-                  <td><button className="p-1.5 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15" onClick={() => setDel(r)} title="Delete"><Trash2 size={14} /></button></td>
+                  <td className="whitespace-nowrap text-right">
+                    <button className="p-1.5 rounded-lg text-pine-600 hover:bg-pine-100 dark:hover:bg-pine-900/35 mr-1 cursor-pointer" onClick={() => setSlip(r)} title="Print / PDF Slip"><Printer size={14} /></button>
+                    <button className="p-1.5 rounded-lg text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15 cursor-pointer" onClick={() => setDel(r)} title="Delete"><Trash2 size={14} /></button>
+                  </td>
                 </tr>
               ))}
               {rows.length === 0 && <tr><td colSpan={13}><div className="py-10 text-center text-sm text-mute">No milk received in {monthLabel(month)} yet.</div></td></tr>}
@@ -163,6 +168,14 @@ export function MilkReceiptsTab() {
       <Confirm open={!!del} onClose={() => setDel(null)} danger yesLabel="Delete receipt"
         title="Delete this milk receipt?" sub={del ? `${name(del.supplierId)} — ${del.qty} L on ${fmtDateFull(del.date)}. The supplier balance and cash book will update.` : ""}
         onYes={() => del && deleteMilkReceipt(del.id)} />
+      {slip && (
+        <MilkReceiptSlipModal
+          receipt={slip}
+          supplier={db.suppliers.find((s) => s.id === slip.supplierId)}
+          settings={db.settings}
+          onClose={() => setSlip(null)}
+        />
+      )}
     </div>
   );
 }

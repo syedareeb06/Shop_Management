@@ -207,7 +207,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media print {
   body * { visibility: hidden !important; }
   .print-area, .print-area * { visibility: visible !important; }
-  .print-area { position: fixed !important; inset: 0 !important; overflow: visible !important; background: #fff !important; color: #111 !important; padding: 16px !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; max-height: none !important; }
+  .print-area { position: absolute !important; left: 0 !important; right: 0 !important; top: 0 !important; width: 100% !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; background: #fff !important; color: #111 !important; padding: 16px !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; }
   .print-area .overflow-y-auto { overflow: visible !important; max-height: none !important; }
   .no-print { display: none !important; }
 }

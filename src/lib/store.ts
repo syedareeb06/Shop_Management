@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { DB, User, Role, PayMethod, Settings, MilkReceipt } from "./types";
+import type { Lang } from "./i18n";
 import { buildSeed, normalizeDb } from "./seed";
 import {
   can, canEditMilkDate, rateForDate, round2, todayISO, monthNow, daysInMonth, pad, buildBill, dayCash, endOfMonth,
@@ -19,6 +20,7 @@ interface AppState {
   route: Route;
   params: Record<string, string>;
   theme: "light" | "dark";
+  lang: Lang;
   toasts: Toast[];
   sidebarOpen: boolean;
 
@@ -26,6 +28,7 @@ interface AppState {
   nav: (route: Route, params?: Record<string, string>) => void;
   setSidebar: (open: boolean) => void;
   toggleTheme: () => void;
+  setLang: (lang: Lang) => void;
   toast: (msg: string, tone?: Toast["tone"]) => void;
   dismissToast: (id: number) => void;
 
@@ -69,7 +72,7 @@ interface AppState {
 
   /* suppliers */
   saveSupplier: (data: Partial<DB["suppliers"][number]> & { name: string }, id?: string) => boolean;
-  addSupplierPurchase: (d: { supplierId: string; date: string; description: string; amount: number; kind?: "milk" | "item"; qty?: number; unit?: string; rate?: number }) => boolean;
+  addSupplierPurchase: (d: { supplierId: string; date: string; description: string; amount: number; kind?: "milk" | "item"; qty?: number; unit?: string; rate?: number; fat?: number; snf?: number }) => boolean;
   deleteSupplierPurchase: (id: string) => void;
   addSupplierPayment: (d: { supplierId: string; date: string; amount: number; method: PayMethod; ref: string }) => boolean;
   deleteSupplierPayment: (id: string) => void;
@@ -132,6 +135,7 @@ export const useApp = create<AppState>()(
         route: "dashboard",
         params: {},
         theme: typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light",
+        lang: "en",
         toasts: [],
         sidebarOpen: false,
 
@@ -143,6 +147,7 @@ export const useApp = create<AppState>()(
           try { localStorage.setItem("shopkhata_theme", next); } catch { /* ignore */ }
           set({ theme: next });
         },
+        setLang: (lang) => set({ lang }),
         toast: (msg, tone = "ok") => {
           const id = toastSeq++;
           set((s) => ({ toasts: [...s.toasts, { id, msg, tone }] }));
@@ -718,7 +723,7 @@ export const useApp = create<AppState>()(
         }
         return { ...state, db } as AppState;
       },
-      partialize: (s) => ({ db: s.db, sessionUserId: s.sessionUserId, theme: s.theme }),
+      partialize: (s) => ({ db: s.db, sessionUserId: s.sessionUserId, theme: s.theme, lang: s.lang }),
       // older saved data lacks newer collections (milk receipts, daily sales) and may carry the old shop name
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;

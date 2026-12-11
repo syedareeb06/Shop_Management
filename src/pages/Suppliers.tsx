@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
-import { Plus, Pencil, Wallet, Download, ArrowDownLeft, Milk, Trash2 } from "lucide-react";
+import { Plus, Pencil, Wallet, Download, ArrowDownLeft, Milk, Trash2, Printer } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
 import { Btn, Card, Modal, Field, TableWrap, Avatar, Confirm } from "../components/ui";
+import { SupplierSlipModal } from "../components/docmodals";
 import { inr, qty, fmtDateFull, todayISO, METHOD_LABEL } from "../lib/format";
 import { supplierBalance, round2 } from "../lib/calc";
 import { exportXLSX } from "../lib/excel";
+import { useT } from "../lib/i18n";
 import type { Supplier, PayMethod } from "../lib/types";
 
 function SupplierForm({ open, onClose, editing }: { open: boolean; onClose: () => void; editing?: Supplier }) {
@@ -57,6 +59,7 @@ function SupplierForm({ open, onClose, editing }: { open: boolean; onClose: () =
 
 function SupPurchaseModal({ supplierId, initialMode = "item", onClose }: { supplierId: string; initialMode?: "milk" | "item"; onClose: () => void }) {
   const addSupplierPurchase = useApp((s) => s.addSupplierPurchase);
+  const { t } = useT();
   const [kind, setKind] = useState<"milk" | "item">(initialMode);
   const [date, setDate] = useState(todayISO());
   const [shift, setShift] = useState<"morning" | "evening">("morning");
@@ -64,6 +67,8 @@ function SupPurchaseModal({ supplierId, initialMode = "item", onClose }: { suppl
   const [qtyVal, setQtyVal] = useState(0);
   const [unit, setUnit] = useState(initialMode === "milk" ? "L" : "kg");
   const [rate, setRate] = useState(0);
+  const [fat, setFat] = useState(0);
+  const [snf, setSnf] = useState(0);
   const [amount, setAmount] = useState(0);
   const [amountManual, setAmountManual] = useState(false);
 
@@ -83,8 +88,12 @@ function SupPurchaseModal({ supplierId, initialMode = "item", onClose }: { suppl
   const save = () => {
     if (kind === "milk") {
       if (!(qtyVal > 0)) { useApp.getState().toast("Enter milk litres received", "bad"); return; }
-      const desc = `Milk (${shift}) — ${qty(qtyVal)} L${rate > 0 ? ` @ ₹${rate}/L` : " (no daily money — settle later)"}`;
-      if (addSupplierPurchase({ supplierId, date, description: desc, amount, kind: "milk", qty: qtyVal, unit: "L", rate })) onClose();
+      const qParts = [fat > 0 ? `Fat ${fat}%` : "", snf > 0 ? `SNF ${snf}%` : ""].filter(Boolean).join(" · ");
+      const desc = `Milk (${shift}) — ${qty(qtyVal)} L${qParts ? ` (${qParts})` : ""}${rate > 0 ? ` @ ₹${rate}/L` : " (no daily money — settle later)"}`;
+      if (addSupplierPurchase({
+        supplierId, date, description: desc, amount, kind: "milk", qty: qtyVal, unit: "L", rate,
+        fat: fat > 0 ? fat : undefined, snf: snf > 0 ? snf : undefined,
+      })) onClose();
     } else {
       const baseDesc = description.trim() || "Supplier item purchase";
       const desc = qtyVal > 0 ? `${baseDesc} — ${qty(qtyVal)} ${unit}${rate > 0 ? ` @ ₹${rate}/${unit}` : ""}` : baseDesc;
@@ -93,13 +102,13 @@ function SupPurchaseModal({ supplierId, initialMode = "item", onClose }: { suppl
   };
 
   return (
-    <Modal open onClose={onClose} title={kind === "milk" ? "Add daily milk from supplier" : "Record supplier purchase"} sub={kind === "milk" ? "Log daily milk litres — money is optional if settled monthly" : "Enter item quantity, rate, or total purchase money"}>
+    <Modal open onClose={onClose} title={kind === "milk" ? "Add daily milk from supplier" : "Record supplier purchase"} sub={kind === "milk" ? "Log daily milk litres, Fat % & SNF % — money is optional if settled monthly" : "Enter item quantity, rate, or total purchase money"}>
       <div className="grid grid-cols-2 gap-2 mb-4">
         <button type="button" onClick={() => switchKind("milk")} className={`px-3 py-2 rounded-[10px] text-[13px] font-semibold border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${kind === "milk" ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline hover:border-pine-400"}`}>
-          <Milk size={14} /> Daily Milk (L)
+          <Milk size={14} /> {t("Daily Milk (L)")}
         </button>
         <button type="button" onClick={() => switchKind("item")} className={`px-3 py-2 rounded-[10px] text-[13px] font-semibold border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${kind === "item" ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline hover:border-pine-400"}`}>
-          <ArrowDownLeft size={14} /> Other Purchase
+          <ArrowDownLeft size={14} /> {t("Other Purchase")}
         </button>
       </div>
 
@@ -116,9 +125,13 @@ function SupPurchaseModal({ supplierId, initialMode = "item", onClose }: { suppl
               </Field>
             </div>
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Milk (Litres)"><input type="number" step="0.5" min="0" className="inp" value={qtyVal} onChange={(e) => updateCalc(+e.target.value || 0, rate)} autoFocus /></Field>
+              <Field label={t("Milk (Litres)")}><input type="number" step="0.5" min="0" className="inp" value={qtyVal} onChange={(e) => updateCalc(+e.target.value || 0, rate)} autoFocus /></Field>
               <Field label="Rate ₹/L (optional)" hint="0 if billed later"><input type="number" step="0.5" min="0" className="inp" value={rate} onChange={(e) => updateCalc(qtyVal, +e.target.value || 0)} /></Field>
               <Field label="Money ₹ (optional)"><input type="number" step="0.01" min="0" className="inp" value={amount} onChange={(e) => { setAmountManual(true); setAmount(+e.target.value || 0); }} /></Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3 pt-1 border-t border-line/70 dark:border-dline/70">
+              <Field label={t("Fat % (optional)")}><input type="number" step="0.1" min="0" max="15" className="inp" placeholder="e.g. 6.2" value={fat || ""} onChange={(e) => setFat(+e.target.value || 0)} /></Field>
+              <Field label={t("SNF % (optional)")}><input type="number" step="0.1" min="0" max="15" className="inp" placeholder="e.g. 8.5" value={snf || ""} onChange={(e) => setSnf(+e.target.value || 0)} /></Field>
             </div>
           </>
         ) : (
@@ -172,9 +185,11 @@ function SupPayModal({ supplierId, onClose }: { supplierId: string; onClose: () 
 export default function Suppliers() {
   const db = useDb();
   const { deleteSupplierPurchase, deleteSupplierPayment } = useApp();
+  const { t } = useT();
   const [selected, setSelected] = useState(db.suppliers[0]?.id ?? "");
   const [form, setForm] = useState<{ open: boolean; editing?: Supplier }>({ open: false });
   const [modal, setModal] = useState<null | "milk" | "buy" | "pay">(null);
+  const [slipOpen, setSlipOpen] = useState(false);
   const [delEntry, setDelEntry] = useState<{ kind: "purchase" | "payment"; id: string; label: string } | null>(null);
   const sup = db.suppliers.find((s) => s.id === selected);
   const totalDue = db.suppliers.reduce((s, x) => s + Math.max(0, supplierBalance(db, x.id)), 0);
@@ -195,9 +210,9 @@ export default function Suppliers() {
 
   return (
     <div>
-      <PageHead title="Suppliers" sub={`${db.suppliers.length} suppliers · total payable ${inr(totalDue)}`}>
-        <Btn variant="outline" onClick={() => exportXLSX("suppliers", [{ name: "Suppliers", rows: db.suppliers.map((s) => ({ Name: s.name, Mobile: s.mobile, Products: s.products, "Pending (₹)": supplierBalance(db, s.id) })) }])}><Download size={14} /> Excel</Btn>
-        <Btn onClick={() => setForm({ open: true })}><Plus size={15} /> Add supplier</Btn>
+      <PageHead title={t("Suppliers")} sub={`${db.suppliers.length} suppliers · total payable ${inr(totalDue)}`}>
+        <Btn variant="outline" onClick={() => exportXLSX("suppliers", [{ name: "Suppliers", rows: db.suppliers.map((s) => ({ Name: s.name, Mobile: s.mobile, Products: s.products, "Pending (₹)": supplierBalance(db, s.id) })) }])}><Download size={14} /> {t("Excel")}</Btn>
+        <Btn onClick={() => setForm({ open: true })}><Plus size={15} /> {t("Add supplier")}</Btn>
       </PageHead>
 
       <div className="grid lg:grid-cols-3 gap-4">
@@ -229,9 +244,10 @@ export default function Suppliers() {
                 <p className="text-[12px] text-mute dark:text-dmute">{sup.mobile} · {sup.address} {sup.notes && `· ${sup.notes}`}</p>
               </div>
               <Btn size="sm" variant="outline" onClick={() => setForm({ open: true, editing: sup })}><Pencil size={12} /> Edit</Btn>
-              <Btn size="sm" variant="cream" onClick={() => setModal("milk")}><Milk size={13} /> Milk (L)</Btn>
-              <Btn size="sm" variant="soft" onClick={() => setModal("buy")}><ArrowDownLeft size={13} /> Purchase</Btn>
-              <Btn size="sm" onClick={() => setModal("pay")}><Wallet size={13} /> Pay</Btn>
+              <Btn size="sm" variant="outline" onClick={() => setSlipOpen(true)}><Printer size={13} /> {t("Print Slip")}</Btn>
+              <Btn size="sm" variant="cream" onClick={() => setModal("milk")}><Milk size={13} /> {t("Milk (L)")}</Btn>
+              <Btn size="sm" variant="soft" onClick={() => setModal("buy")}><ArrowDownLeft size={13} /> {t("Purchase")}</Btn>
+              <Btn size="sm" onClick={() => setModal("pay")}><Wallet size={13} /> {t("Pay")}</Btn>
             </div>
             <div className="mx-4 sm:mx-5 mb-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="rounded-[10px] bg-info-100 dark:bg-info-500/10 px-3 py-2 text-center"><p className="text-[10px] uppercase tracking-widest text-mute font-bold">Daily milk</p><p className="num font-bold text-[15px] text-info-600">{qty(supMilkLitres)} L</p></div>
@@ -282,6 +298,18 @@ export default function Suppliers() {
           else deleteSupplierPayment(delEntry.id);
         }}
       />
+      {slipOpen && sup && (
+        <SupplierSlipModal
+          supplier={sup}
+          settings={db.settings}
+          rows={ledger}
+          totalMilkL={supMilkLitres}
+          totalBilled={round2(db.supplierPurchases.filter((x) => x.supplierId === sup.id).reduce((s, x) => s + x.amount, 0) + sup.openingBalance)}
+          totalPaid={round2(db.supplierPayments.filter((x) => x.supplierId === sup.id).reduce((s, x) => s + x.amount, 0))}
+          pending={supplierBalance(db, sup.id)}
+          onClose={() => setSlipOpen(false)}
+        />
+      )}
     </div>
   );
 }

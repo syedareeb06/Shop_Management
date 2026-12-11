@@ -5,7 +5,8 @@ import {
   useCloud, cloudSignIn, cloudSignOut, syncNow, keepCloudCopy, keepThisDevice,
   summarize, fetchRemoteSummary, type DbSummary, type SyncState,
 } from "../lib/cloud";
-import { Btn, Card, CardHead, Field, cx } from "./ui";
+import { Btn, Card, CardHead, Field, cx, LangSelect } from "./ui";
+import { useT } from "../lib/i18n";
 import ElectricBorder from "./reactbits/ElectricBorder";
 import PageBackground from "./PageBackground";
 
@@ -24,6 +25,7 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN"
 /* ---------- full-screen sign-in shown before the app when cloud is configured ---------- */
 export function CloudGate({ connecting }: { connecting: boolean }) {
   const { theme, toggleTheme } = useApp();
+  const { t } = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -39,15 +41,18 @@ export function CloudGate({ connecting }: { connecting: boolean }) {
   return (
     <div className="min-h-screen ambient flex items-center justify-center p-5 relative">
       <PageBackground variant="rings" theme={theme} />
-      <button
-        onClick={toggleTheme}
-        aria-label="Toggle dark mode"
-        title="Toggle dark mode"
-        className="fixed top-4 right-4 z-20 inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] border border-line dark:border-dline bg-card/90 dark:bg-dcard/90 backdrop-blur-md text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors shadow-sm cursor-pointer"
-      >
-        {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}
-        <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
-      </button>
+      <div className="fixed top-4 right-4 z-20 flex items-center gap-2">
+        <LangSelect className="backdrop-blur-md shadow-sm !py-2" />
+        <button
+          onClick={toggleTheme}
+          aria-label="Toggle dark mode"
+          title="Toggle dark mode"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] border border-line dark:border-dline bg-card/90 dark:bg-dcard/90 backdrop-blur-md text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors shadow-sm cursor-pointer"
+        >
+          {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}
+          <span>{theme === "dark" ? t("Light mode") : t("Dark mode")}</span>
+        </button>
+      </div>
       <ElectricBorder color="#1f7350" glowColor="#e0a93e" intensity={0.7} chaos={0.45} speed={0.8} borderRadius={16} className="w-full max-w-sm relative z-10">
       <div className="card w-full p-6 anim-rise">
         <div className="flex items-center gap-3 mb-5">
@@ -65,11 +70,11 @@ export function CloudGate({ connecting }: { connecting: boolean }) {
             <Field label="Cloud account email">
               <input className="inp" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>
-            <Field label="Password">
+            <Field label={t("Password")}>
               <input className="inp" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </Field>
             {err && <p className="text-xs text-bad-600 font-medium">{err}</p>}
-            <Btn type="submit" className="w-full justify-center" disabled={busy}>{busy ? "Signing in…" : "Connect"}</Btn>
+            <Btn type="submit" className="w-full justify-center" disabled={busy}>{busy ? "Signing in…" : t("Connect Cloud")}</Btn>
             <p className="text-[11.5px] text-mute dark:text-dmute leading-relaxed">
               This is the shop's Supabase account (created once in Supabase → Authentication → Users), not a ShopKhata staff login. After connecting, the usual login appears.
             </p>

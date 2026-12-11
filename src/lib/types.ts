@@ -155,6 +155,8 @@ export interface SupplierPurchase {
   qty?: number;
   unit?: string;
   rate?: number;
+  fat?: number;
+  snf?: number;
   by: string;
 }
 export interface SupplierPayment { id: string; supplierId: string; date: string; amount: number; method: PayMethod; ref: string; by: string; }

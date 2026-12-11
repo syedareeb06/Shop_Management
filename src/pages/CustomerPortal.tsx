@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Home, Milk as MilkIcon, ShoppingCart, Wallet, Receipt, History, UserRound, LogOut, Sun, Moon, ShieldCheck, MessageCircle, Info, FileText, MapPin, ExternalLink } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
-import { Card, Badge, StatusBadge, MonthNav, Avatar, TableWrap, EmptyState, Toasts, Modal, cx } from "../components/ui";
+import { Card, Badge, StatusBadge, MonthNav, Avatar, TableWrap, EmptyState, Toasts, Modal, cx, LangSelect } from "../components/ui";
+import { useT } from "../lib/i18n";
 import { BillModal } from "../components/docmodals";
 import FluxLines from "../components/FluxLines";
 import PageBackground from "../components/PageBackground";
@@ -28,6 +29,7 @@ const NAV = [
 export default function CustomerPortal() {
   const db = useDb();
   const { logout, currentUser, theme, toggleTheme } = useApp();
+  const { t } = useT();
   const user = currentUser();
   const c = db.customers.find((x) => x.id === user?.customerId);
   const [tab, setTab] = useState("home");
@@ -294,10 +296,11 @@ export default function CustomerPortal() {
           <span className="w-8 h-8 rounded-[9px] bg-pine-800 text-cream-400 flex items-center justify-center shadow-xs"><MilkIcon size={16} /></span>
           <div className="min-w-0">
             <p className="font-display font-bold text-[14px] leading-none">{db.settings.shopName}</p>
-            <p className="text-[11px] text-mute dark:text-dmute mt-0.5">Customer Portal · {c.name}</p>
+            <p className="text-[11px] text-mute dark:text-dmute mt-0.5">{t("Customer Portal")} · {c.name}</p>
           </div>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1.5">
             <Badge tone="info" className="hidden sm:inline-flex mr-1">Read-only</Badge>
+            <LangSelect />
             <button
               onClick={toggleTheme}
               aria-label="Toggle dark mode"
@@ -305,9 +308,9 @@ export default function CustomerPortal() {
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] border border-line dark:border-dline bg-card/85 dark:bg-dcard2/85 text-xs font-semibold hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors cursor-pointer"
             >
               {theme === "dark" ? <Sun size={15} className="text-cream-400" /> : <Moon size={15} className="text-pine-700" />}
-              <span className="hidden sm:inline">{theme === "dark" ? "Light" : "Dark"}</span>
+              <span className="hidden sm:inline">{theme === "dark" ? t("Light mode") : t("Dark mode")}</span>
             </button>
-            <button onClick={logout} className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 text-mute hover:text-ink dark:hover:text-dink" title="Sign out" aria-label="Sign out"><LogOut size={16} /></button>
+            <button onClick={logout} className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 text-mute hover:text-ink dark:hover:text-dink" title={t("Sign out")} aria-label={t("Sign out")}><LogOut size={16} /></button>
           </div>
         </div>
       </header>
@@ -320,7 +323,7 @@ export default function CustomerPortal() {
               className={cx("flex-1 min-w-[64px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-2 py-1.5 rounded-[10px] text-[10.5px] sm:text-[12.5px] font-semibold transition-all cursor-pointer",
                 tab === n.id ? "bg-pine-700 text-white shadow-xs" : "text-inksoft dark:text-dmute hover:bg-pine-50 dark:hover:bg-dcard2")}>
               <n.icon size={15} />
-              {n.label}
+              {t(n.label)}
             </button>
           ))}
         </div>
@@ -331,8 +334,8 @@ export default function CustomerPortal() {
         <div className="mt-6 pt-4 border-t border-line dark:border-dline flex flex-wrap items-center justify-between gap-2 text-xs text-mute dark:text-dmute">
           <span className="font-semibold text-inksoft dark:text-dmute">{db.settings.shopName}</span>
           <div className="flex flex-wrap items-center gap-3">
-            <button onClick={() => setInfoModal("about")} className="inline-flex items-center gap-1 font-semibold hover:text-pine-700 dark:hover:text-emerald-300 cursor-pointer"><Info size={12} /> About &amp; Contact</button>
-            <button onClick={() => setInfoModal("terms")} className="inline-flex items-center gap-1 font-semibold hover:text-pine-700 dark:hover:text-emerald-300 cursor-pointer"><FileText size={12} /> Terms &amp; Conditions</button>
+            <button onClick={() => setInfoModal("about")} className="inline-flex items-center gap-1 font-semibold hover:text-pine-700 dark:hover:text-emerald-300 cursor-pointer"><Info size={12} /> {t("About Store")}</button>
+            <button onClick={() => setInfoModal("terms")} className="inline-flex items-center gap-1 font-semibold hover:text-pine-700 dark:hover:text-emerald-300 cursor-pointer"><FileText size={12} /> {t("Terms & Policy")}</button>
             <a href={BILAL_DAIRY_MAPS_URL} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-semibold text-pine-700 dark:text-emerald-300 hover:underline"><MapPin size={12} /> BILAL DAIRY on Google <ExternalLink size={10} /></a>
           </div>
         </div>
