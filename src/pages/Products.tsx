@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Plus, Pencil, Download, PackageOpen, History as HistoryIcon, Boxes, AlertTriangle, Tag } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
-import { Btn, Card, CardHead, Badge, Tabs, SearchBox, Modal, Field, TableWrap, Avatar, Pagination } from "../components/ui";
+import { Btn, Card, CardHead, Badge, Tabs, SearchBox, Modal, Field, TableWrap, Avatar, Pagination, Confirm } from "../components/ui";
 import { inr, qty, fmtDateFull } from "../lib/format";
 import { inventoryValue, lowStock } from "../lib/calc";
 import { exportXLSX } from "../lib/excel";
@@ -16,7 +16,10 @@ function ProductForm({ open, onClose, editing }: { open: boolean; onClose: () =>
     price: editing?.price ?? 0, costPrice: editing?.costPrice ?? 0, stock: editing?.stock ?? 0, minStock: editing?.minStock ?? 0,
     description: editing?.description ?? "", active: editing?.active ?? true,
   });
+  const [confirmDeact, setConfirmDeact] = useState(false);
+  const doSave = () => { if (saveProduct(f, editing?.id)) onClose(); };
   return (
+    <>
     <Modal open={open} onClose={onClose} title={editing ? `Edit ${editing.name}` : "Add product"}
       sub={editing ? "Changing the price logs it in price history — old sales keep their price" : undefined}>
       <div className="grid sm:grid-cols-2 gap-3.5">
@@ -44,10 +47,21 @@ function ProductForm({ open, onClose, editing }: { open: boolean; onClose: () =>
         <Btn onClick={() => {
           if (!f.name.trim()) { useApp.getState().toast("Enter a product name", "bad"); return; }
           if (f.price <= 0) { useApp.getState().toast("Selling price must be positive", "bad"); return; }
-          if (saveProduct(f, editing?.id)) onClose();
+          if (editing && editing.active && !f.active) { setConfirmDeact(true); return; }
+          doSave();
         }}>{editing ? "Save changes" : "Add product"}</Btn>
       </div>
     </Modal>
+    <Confirm
+      open={confirmDeact}
+      onClose={() => setConfirmDeact(false)}
+      danger
+      yesLabel="Yes, deactivate product"
+      title={`Deactivate ${editing?.name}?`}
+      sub="Are you sure you are doing this right? Inactive products won't appear in new sales, while past bills remain intact."
+      onYes={doSave}
+    />
+    </>
   );
 }
 

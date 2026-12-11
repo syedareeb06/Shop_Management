@@ -135,7 +135,7 @@ function GlobalSearch() {
       <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
       <input
         ref={inputRef}
-        className="inp pl-8 pr-14 !py-1.5 !text-[13px] !rounded-[10px]"
+        className="inp pl-9 pr-14 !py-1.5 !text-[13px] !rounded-[10px]"
         placeholder="Search ledger, customers, items…"
         value={q}
         onFocus={() => setOpen(true)}

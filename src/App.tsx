@@ -128,11 +128,12 @@ export default function App() {
   return (
     <ClickSpark
       sparkColor={["#1f7350", "#e0a93e", "#34d399"]}
-      sparkCount={8}
-      sparkRadius={18}
-      sparkSize={7}
-      duration={380}
-      layer="front"
+      sparkCount={7}
+      sparkRadius={15}
+      sparkSize={6}
+      glow={0.18}
+      duration={320}
+      layer="back"
       disabled={reduced}
       style={{ height: "auto", minHeight: "100vh" }}
     >

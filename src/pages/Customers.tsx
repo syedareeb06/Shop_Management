@@ -81,6 +81,8 @@ export default function Customers() {
   const [form, setForm] = useState<{ open: boolean; editing?: Customer }>({ open: false });
   const [approving, setApproving] = useState<string | null>(null);
   const [deact, setDeact] = useState<Customer | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<Customer | null>(null);
+  const [rejectReq, setRejectReq] = useState<{ id: string; name: string } | null>(null);
   const per = 9;
 
   const rows = useMemo(() => {
@@ -173,7 +175,7 @@ export default function Customers() {
                         <button title="Open WhatsApp" onClick={() => balance > 0 ? window.open(waLink(c.mobile, reminderMessage(db.settings, c, balance, monthNow())), "_blank") : toast(`${c.name} has no pending balance`, "info")}
                           className="p-1.5 rounded-lg text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15 transition-colors"><MessageCircle size={15} /></button>
                         {manage && c.loginEnabled && (
-                          <button title="Reset portal access" onClick={() => resetAccess(c.id)} className="p-1.5 rounded-lg text-info-600 hover:bg-info-100 dark:hover:bg-info-500/15 transition-colors"><KeyRound size={15} /></button>
+                          <button title="Reset portal access" onClick={() => setRevokeTarget(c)} className="p-1.5 rounded-lg text-info-600 hover:bg-info-100 dark:hover:bg-info-500/15 transition-colors"><KeyRound size={15} /></button>
                         )}
                         {manage && (
                           <button title="Edit customer" onClick={() => setForm({ open: true, editing: c })}
@@ -182,7 +184,7 @@ export default function Customers() {
                           </button>
                         )}
                         {manage && (
-                          <button title={c.active ? "Deactivate" : "Activate"} onClick={() => (c.active ? setDeact(c) : toggleCustomer(c.id))}
+                          <button title={c.active ? "Deactivate" : "Activate"} onClick={() => setDeact(c)}
                             className={`p-1.5 rounded-lg transition-colors ${c.active ? "text-bad-500 hover:bg-bad-100 dark:hover:bg-bad-500/15" : "text-ok-600 hover:bg-ok-100 dark:hover:bg-ok-500/15"}`}>
                             <Ban size={15} />
                           </button>
@@ -219,7 +221,7 @@ export default function Customers() {
                   {manage ? (
                     <div className="flex gap-1.5">
                       <Btn size="xs" onClick={() => setApproving(r.id)}><Check size={12} /> Approve</Btn>
-                      <Btn size="xs" variant="outline" onClick={() => decideRequest(r.id, false)}>Reject</Btn>
+                      <Btn size="xs" variant="outline" onClick={() => setRejectReq({ id: r.id, name: r.name })}>Reject</Btn>
                     </div>
                   ) : <Badge tone="warn">Owner only</Badge>}
                 </div>
@@ -248,10 +250,20 @@ export default function Customers() {
 
       {form.open && <CustomerForm open onClose={() => setForm({ open: false })} editing={form.editing} />}
       {approving && <ApproveModal reqId={approving} onClose={() => setApproving(null)} />}
-      <Confirm open={!!deact} onClose={() => setDeact(null)} danger yesLabel="Deactivate customer"
-        title={`Deactivate ${deact?.name}?`}
-        sub="They will no longer appear in daily entry lists, but all milk records, purchases, payments and bills are preserved for accounting."
+      <Confirm open={!!deact} onClose={() => setDeact(null)} danger={deact?.active} yesLabel={deact?.active ? "Yes, deactivate profile" : "Yes, activate profile"}
+        title={deact?.active ? `Deactivate ${deact?.name}?` : `Re-activate ${deact?.name}?`}
+        sub={deact?.active
+          ? "Are you sure you are doing this right? They will no longer appear in daily entry lists, while milk records, purchases, payments and bills stay preserved."
+          : "Are you sure you want to restore this customer to active daily lists?"}
         onYes={() => deact && toggleCustomer(deact.id)} />
+      <Confirm open={!!revokeTarget} onClose={() => setRevokeTarget(null)} danger yesLabel="Yes, revoke access"
+        title={`Revoke portal access for ${revokeTarget?.name}?`}
+        sub="Are you sure? This customer will no longer be able to log into the customer portal until re-approved."
+        onYes={() => revokeTarget && resetAccess(revokeTarget.id)} />
+      <Confirm open={!!rejectReq} onClose={() => setRejectReq(null)} danger yesLabel="Yes, reject request"
+        title={`Reject portal request from ${rejectReq?.name}?`}
+        sub="Are you sure you want to reject this access request?"
+        onYes={() => rejectReq && decideRequest(rejectReq.id, false)} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Wand2, Download, Trash2, Pencil, Milk as MilkIcon, IndianRupee, FileBarChart2, CalendarDays, Truck, Tag } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
@@ -15,11 +15,18 @@ function DayCell({ customerId, date, entry, editable, showMoney, wide }: { custo
   const setMilkEntry = useApp((s) => s.setMilkEntry);
   const [val, setVal] = useState<string | null>(null);
   const ref = useRef<HTMLInputElement>(null);
-  const display = val !== null ? val : entry ? (entry.absent ? "A" : entry.qty === 0 ? "0" : String(entry.qty)) : "";
+  const savedDisplay = entry ? (entry.absent ? "A" : entry.qty === 0 ? "0" : String(entry.qty)) : "";
+  const display = val !== null ? val : savedDisplay;
+
+  useEffect(() => {
+    setVal(null);
+  }, [entry?.absent, entry?.qty, entry?.amount]);
+
   const commit = () => {
     if (val === null) return;
-    if (val.trim() === display && entry) { setVal(null); return; }   // unchanged — no audit noise
-    setMilkEntry(customerId, date, val);
+    const trimmed = val.trim();
+    if (trimmed.toLowerCase() === savedDisplay.toLowerCase() && entry) { setVal(null); return; }
+    setMilkEntry(customerId, date, trimmed);
     setVal(null);
   };
   const cls = `mcell ${entry?.absent ? "mcell-absent" : ""} ${entry && !entry.absent && entry.qty === 0 ? "mcell-zero" : ""}`;
@@ -49,7 +56,8 @@ function DayCell({ customerId, date, entry, editable, showMoney, wide }: { custo
       }}
       onFocus={(e) => e.target.select()}
       data-day={+date.slice(8, 10)}
-      inputMode="decimal"
+      inputMode="text"
+      autoCapitalize="characters"
     />
   );
   if (!showMoney) return body;
@@ -73,6 +81,7 @@ function SpecialRateModal({ customerId, onClose }: { customerId: string; onClose
   const [rate, setRate] = useState(current);
   const [from, setFrom] = useState(`${monthNow()}-01`);
   const [reprice, setReprice] = useState(true);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   if (!c) return null;
   const save = () => {
     if (!(rate > 0)) { toast("Enter a valid rate", "bad"); return; }
@@ -89,6 +98,7 @@ function SpecialRateModal({ customerId, onClose }: { customerId: string; onClose
     onClose();
   };
   return (
+    <>
     <Modal open onClose={onClose} title={`Special rate — ${c.name}`} sub={`Shop rate today ₹${shopRate}/L · this customer pays ₹${current}/L`}>
       <div className="grid grid-cols-2 gap-3.5">
         <Field label="New rate per litre (₹)"><input type="number" className="inp" value={rate} onChange={(e) => setRate(+e.target.value || 0)} autoFocus /></Field>
@@ -99,13 +109,23 @@ function SpecialRateModal({ customerId, onClose }: { customerId: string; onClose
         <span>Also update the milk already entered from that date (amounts are recalculated; the change is logged). Bills already generated for those months must be generated again.</span>
       </label>
       <div className="flex flex-wrap justify-between gap-2 mt-5">
-        {own.length > 0 ? <Btn variant="outline" onClick={remove}>Remove special rate</Btn> : <span />}
+        {own.length > 0 ? <Btn variant="outline" onClick={() => setConfirmRemove(true)}>Remove special rate</Btn> : <span />}
         <div className="flex gap-2">
           <Btn variant="outline" onClick={onClose}>Cancel</Btn>
           <Btn onClick={save}>Save rate</Btn>
         </div>
       </div>
     </Modal>
+    <Confirm
+      open={confirmRemove}
+      onClose={() => setConfirmRemove(false)}
+      danger
+      yesLabel="Yes, remove special rate"
+      title={`Remove custom rate for ${c.name}?`}
+      sub={`Are you sure? ${c.name} will return to the standard shop rate (₹${shopRate}/L).`}
+      onYes={remove}
+    />
+    </>
   );
 }
 
@@ -293,8 +313,9 @@ function DailyEntry() {
             </div>
             {editable && (
               <>
-                <button className="text-[11px] font-semibold px-2 py-1 rounded-md bg-pine-50 dark:bg-pine-900/30 text-pine-700 dark:text-pine-300" onClick={() => setMilkEntry(c.id, date, String(c.defaultMilkQty))}>Plan</button>
-                <button className="text-[11px] font-semibold px-2 py-1 rounded-md bg-bad-100 dark:bg-bad-500/15 text-bad-600" onClick={() => setMilkEntry(c.id, date, "A")}>A</button>
+                <button className="text-[11px] font-semibold px-2 py-1 rounded-md bg-pine-50 dark:bg-pine-900/30 text-pine-700 dark:text-pine-300 cursor-pointer" onClick={() => setMilkEntry(c.id, date, String(c.defaultMilkQty))}>Plan</button>
+                <button className="text-[11px] font-semibold px-2 py-1 rounded-md bg-bad-100 dark:bg-bad-500/15 text-bad-600 cursor-pointer" onClick={() => setMilkEntry(c.id, date, "A")}>A</button>
+                {e && <button title="Clear entry" className="text-[11px] font-semibold px-2 py-1 rounded-md border border-line dark:border-dline text-mute hover:text-ink dark:hover:text-dink cursor-pointer" onClick={() => setMilkEntry(c.id, date, "")}>Clear</button>}
               </>
             )}
             <DayCell customerId={c.id} date={date} entry={e} editable={editable} showMoney wide />

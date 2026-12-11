@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Plus, Pencil, Wallet, IndianRupee, UserRound, Download } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
-import { Btn, Card, CardHead, Badge, StatusBadge, Tabs, MonthNav, Modal, Field, TableWrap, Avatar } from "../components/ui";
+import { Btn, Card, CardHead, Badge, StatusBadge, Tabs, MonthNav, Modal, Field, TableWrap, Avatar, Confirm } from "../components/ui";
 import { inr, fmtDateFull, METHOD_LABEL } from "../lib/format";
 import { monthNow, monthLabel, salaryStatus, todayISO } from "../lib/calc";
 import { exportXLSX } from "../lib/excel";
@@ -14,7 +14,10 @@ function WorkerForm({ open, onClose, editing }: { open: boolean; onClose: () => 
     name: editing?.name ?? "", mobile: editing?.mobile ?? "", role: editing?.role ?? "Helper",
     joiningDate: editing?.joiningDate ?? todayISO(), monthlySalary: editing?.monthlySalary ?? 12000, notes: editing?.notes ?? "", active: editing?.active ?? true,
   });
+  const [confirmDeact, setConfirmDeact] = useState(false);
+  const doSave = () => { if (saveWorker(f, editing?.id)) onClose(); };
   return (
+    <>
     <Modal open={open} onClose={onClose} title={editing ? `Edit ${editing.name}` : "Add worker"}>
       <div className="grid sm:grid-cols-2 gap-3.5">
         <Field label="Full name" className="sm:col-span-2"><input className="inp" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>
@@ -32,9 +35,23 @@ function WorkerForm({ open, onClose, editing }: { open: boolean; onClose: () => 
       </div>
       <div className="flex justify-end gap-2 mt-5">
         <Btn variant="outline" onClick={onClose}>Cancel</Btn>
-        <Btn onClick={() => { if (!f.name.trim()) { useApp.getState().toast("Enter worker name", "bad"); return; } if (saveWorker(f, editing?.id)) onClose(); }}>{editing ? "Save" : "Add worker"}</Btn>
+        <Btn onClick={() => {
+          if (!f.name.trim()) { useApp.getState().toast("Enter worker name", "bad"); return; }
+          if (editing && editing.active && !f.active) { setConfirmDeact(true); return; }
+          doSave();
+        }}>{editing ? "Save" : "Add worker"}</Btn>
       </div>
     </Modal>
+    <Confirm
+      open={confirmDeact}
+      onClose={() => setConfirmDeact(false)}
+      danger
+      yesLabel="Yes, deactivate worker"
+      title={`Deactivate ${editing?.name}?`}
+      sub="Are you sure you are doing this right? Past salary and advance history stay preserved."
+      onYes={doSave}
+    />
+    </>
   );
 }
 

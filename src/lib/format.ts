@@ -33,14 +33,16 @@ export const waLink = (phone: string, message: string) =>
   `https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent(message)}`;
 
 /* ---------------- WhatsApp message templates ---------------- */
-const head = (s: Settings) => `*${s.shopName}*\n${s.address}\n📞 ${s.mobile}\n${"─".repeat(26)}`;
+const head = (s: Settings) =>
+  [`*${s.shopName}*`, s.address, s.mobile ? `📞 ${s.mobile}` : "", "─".repeat(26)].filter(Boolean).join("\n");
 
 export function billMessage(s: Settings, c: Customer, b: Bill): string {
+  const payVia = s.mobile ? `UPI (${s.mobile})` : "UPI at the shop";
   const lines = [
     head(s),
     ``,
-    `Namaste ${c.name} ji 🙏`,
-    `Your milk & grocery bill is ready.`,
+    `Assalamu Alaikum ${c.name},`,
+    `Your monthly milk & general store bill from *${s.shopName}* is ready.`,
     ``,
     `🗓 Month: *${monthLabel(b.month)}*`,
     `🥛 Milk: ${b.milkLitres} L (${b.absentDays} absent) — ₹${b.milkAmount.toLocaleString("en-IN")}`,
@@ -50,29 +52,30 @@ export function billMessage(s: Settings, c: Customer, b: Bill): string {
     `Previous balance: ₹${b.previousBalance.toLocaleString("en-IN")}`,
     `Bill total: *₹${b.total.toLocaleString("en-IN")}*`,
     `Paid this month: ₹${b.paymentsAmount.toLocaleString("en-IN")}`,
-    `*Pending: ₹${Math.max(0, b.pending).toLocaleString("en-IN")}*`,
+    `*Pending balance: ₹${Math.max(0, b.pending).toLocaleString("en-IN")}*`,
     ``,
-    `Pay by cash at the shop or UPI to ${s.mobile}.`,
-    `Thank you for your continued trust! 🙏`,
+    `You may pay by cash at the counter or via ${payVia}.`,
+    `JazakAllahu Khair for choosing ${s.shopName}!`,
   ];
   return lines.filter(Boolean).join("\n");
 }
 
 export function reminderMessage(s: Settings, c: Customer, pending: number, month: string): string {
+  const payVia = s.mobile ? `UPI (${s.mobile})` : "UPI at the shop";
   return [
     head(s), ``,
-    `Namaste ${c.name} ji 🙏`,
-    `A gentle reminder: your pending balance for ${monthLabel(month)} is *₹${pending.toLocaleString("en-IN")}*.`,
-    `Kindly clear it at your convenience — at the shop or via UPI (${s.mobile}).`,
-    `Thank you! 🙏`,
+    `Assalamu Alaikum ${c.name},`,
+    `This is a polite reminder from *${s.shopName}*: your pending balance for ${monthLabel(month)} is *₹${pending.toLocaleString("en-IN")}*.`,
+    `Kindly settle it at your convenience — at the counter or via ${payVia}.`,
+    `JazakAllahu Khair!`,
   ].join("\n");
 }
 
 export function receiptMessage(s: Settings, c: Customer, p: Payment, prev: number, remaining: number): string {
   return [
     head(s), ``,
-    `Namaste ${c.name} ji 🙏`,
-    `Payment received — thank you!`,
+    `Assalamu Alaikum ${c.name},`,
+    `We have received your payment. Thank you!`,
     ``,
     `💵 Amount: *₹${p.amount.toLocaleString("en-IN")}* (${METHOD_LABEL[p.method]}${p.ref ? ", Ref: " + p.ref : ""})`,
     `🗓 Date: ${fmtDateFull(p.date)}`,
@@ -86,13 +89,13 @@ export function receiptMessage(s: Settings, c: Customer, p: Payment, prev: numbe
 export function statementMessage(s: Settings, c: Customer, from: string, to: string, opening: number, closing: number): string {
   return [
     head(s), ``,
-    `Namaste ${c.name} ji 🙏`,
-    `Your account statement (${fmtDateFull(from)} – ${fmtDateFull(to)}):`,
+    `Assalamu Alaikum ${c.name},`,
+    `Here is your account statement from *${s.shopName}* (${fmtDateFull(from)} – ${fmtDateFull(to)}):`,
     ``,
     `Opening balance: ₹${opening.toLocaleString("en-IN")}`,
     `Closing balance: *₹${closing.toLocaleString("en-IN")}*`,
     ``,
-    `For the detailed day-wise statement, please visit the shop. Thank you! 🙏`,
+    `For the full day-wise sheet, please visit the shop or check your customer portal. JazakAllahu Khair!`,
   ].join("\n");
 }
 

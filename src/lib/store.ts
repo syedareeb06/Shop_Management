@@ -69,11 +69,14 @@ interface AppState {
 
   /* suppliers */
   saveSupplier: (data: Partial<DB["suppliers"][number]> & { name: string }, id?: string) => boolean;
-  addSupplierPurchase: (d: { supplierId: string; date: string; description: string; amount: number }) => boolean;
+  addSupplierPurchase: (d: { supplierId: string; date: string; description: string; amount: number; kind?: "milk" | "item"; qty?: number; unit?: string; rate?: number }) => boolean;
+  deleteSupplierPurchase: (id: string) => void;
   addSupplierPayment: (d: { supplierId: string; date: string; amount: number; method: PayMethod; ref: string }) => boolean;
+  deleteSupplierPayment: (id: string) => void;
 
   /* expenses & cash */
   addExpense: (d: { date: string; category: string; description: string; amount: number; method: PayMethod; note: string }) => boolean;
+  deleteExpense: (id: string) => void;
   closeDay: (d: { date: string; actual: number; note: string }) => boolean;
   saveDailySale: (d: { date: string; cash: number; online: number; note: string }) => boolean;
 
@@ -244,7 +247,7 @@ export const useApp = create<AppState>()(
             entries = entries.filter((e) => e !== existing);
             desc = existing.absent ? "A → blank" : `${existing.qty} → ${value === "0" ? "0 (no milk)" : "blank"}`;
             if (value === "0") entries = [...entries, { id: existing.id, customerId, date, qty: 0, absent: false, rate, amount: 0 }];
-          } else if (value.toLowerCase() === "a") {
+          } else if (value.toLowerCase() === "a" || value.toLowerCase() === "absent") {
             desc = existing ? `${existing.absent ? "A" : existing.qty} → A (absent)` : "→ A (absent)";
             entries = [...entries.filter((e) => e !== existing), { id: existing?.id ?? uid(), customerId, date, qty: 0, absent: true, rate, amount: 0 }];
           } else {
@@ -460,12 +463,24 @@ export const useApp = create<AppState>()(
         },
         addSupplierPurchase: (d) => {
           if (!guard("suppliers.manage")) return false;
-          if (d.amount <= 0) { get().toast("Enter a valid amount", "bad"); return false; }
+          const hasQty = typeof d.qty === "number" && d.qty > 0;
+          if (!isFinite(d.amount) || d.amount < 0 || (!hasQty && d.amount <= 0)) {
+            get().toast(d.kind === "milk" ? "Enter milk litres (or amount)" : "Enter quantity or valid amount", "bad");
+            return false;
+          }
           const s = get().db.suppliers.find((x) => x.id === d.supplierId);
-          set((st) => ({ db: { ...st.db, supplierPurchases: [...st.db.supplierPurchases, { id: uid(), ...d, by: actor()?.username ?? "" }] } }));
-          log("CREATE", "supplier_purchase", d.supplierId, `${s?.name}: ${d.description} — ₹${d.amount}`);
-          get().toast("Supplier purchase recorded", "ok");
+          set((st) => ({ db: { ...st.db, supplierPurchases: [...st.db.supplierPurchases, { id: uid(), ...d, amount: round2(d.amount), by: actor()?.username ?? "" }] } }));
+          log("CREATE", "supplier_purchase", d.supplierId, `${s?.name}: ${d.description}${d.amount > 0 ? ` — ₹${d.amount}` : " (settled later)"}`);
+          get().toast(d.kind === "milk" ? "Supplier milk logged" : "Supplier purchase recorded", "ok");
           return true;
+        },
+        deleteSupplierPurchase: (id) => {
+          if (!guard("suppliers.manage")) return;
+          const p = get().db.supplierPurchases.find((x) => x.id === id);
+          if (!p) return;
+          set((st) => ({ db: { ...st.db, supplierPurchases: st.db.supplierPurchases.filter((x) => x.id !== id) } }));
+          log("DELETE", "supplier_purchase", p.supplierId, `Deleted purchase: ${p.description} (₹${p.amount})`);
+          get().toast("Supplier purchase deleted", "info");
         },
         addSupplierPayment: (d) => {
           if (!guard("suppliers.manage")) return false;
@@ -476,6 +491,14 @@ export const useApp = create<AppState>()(
           get().toast("Supplier payment recorded", "ok");
           return true;
         },
+        deleteSupplierPayment: (id) => {
+          if (!guard("suppliers.manage")) return;
+          const p = get().db.supplierPayments.find((x) => x.id === id);
+          if (!p) return;
+          set((st) => ({ db: { ...st.db, supplierPayments: st.db.supplierPayments.filter((x) => x.id !== id) } }));
+          log("DELETE", "supplier_payment", p.supplierId, `Deleted supplier payment of ₹${p.amount}`);
+          get().toast("Supplier payment deleted", "info");
+        },
 
         addExpense: (d) => {
           if (!guard("expenses.manage")) return false;
@@ -484,6 +507,14 @@ export const useApp = create<AppState>()(
           log("CREATE", "expense", d.category, `${d.description || d.category} — ₹${d.amount} (${d.method})`);
           get().toast(`Expense of ₹${d.amount.toLocaleString("en-IN")} recorded`, "ok");
           return true;
+        },
+        deleteExpense: (id) => {
+          if (!guard("expenses.manage")) return;
+          const ex = get().db.expenses.find((x) => x.id === id);
+          if (!ex) return;
+          set((s) => ({ db: { ...s.db, expenses: s.db.expenses.filter((x) => x.id !== id) } }));
+          log("DELETE", "expense", ex.category, `Deleted expense: ${ex.description || ex.category} (₹${ex.amount})`);
+          get().toast("Expense deleted", "info");
         },
         saveDailySale: (d) => {
           const u = actor();

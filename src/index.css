@@ -89,6 +89,7 @@ body {
   background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(231, 239, 233, 0.05) 28px);
 }
 
+@layer components {
 /* cards & controls */
 .card {
   background: var(--color-card);
@@ -143,6 +144,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .tbl tbody tr:last-child td { border-bottom: none; }
 .tbl tbody tr:hover { background: color-mix(in srgb, var(--color-pine-50) 75%, transparent); }
 .dark .tbl tbody tr:hover { background: rgba(31,115,80,.09); }
+}
 
 /* scrollbars */
 * { scrollbar-width: thin; scrollbar-color: rgba(113,131,122,.5) transparent; }

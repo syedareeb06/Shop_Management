@@ -145,7 +145,18 @@ export interface Advance { id: string; workerId: string; date: string; amount: n
 export interface SalaryPayment { id: string; workerId: string; month: string; amount: number; date: string; method: PayMethod; by: string; }
 
 export interface Supplier { id: string; code: string; name: string; mobile: string; address: string; products: string; openingBalance: number; notes: string; active: boolean; }
-export interface SupplierPurchase { id: string; supplierId: string; date: string; description: string; amount: number; by: string; }
+export interface SupplierPurchase {
+  id: string;
+  supplierId: string;
+  date: string;
+  description: string;
+  amount: number;
+  kind?: "milk" | "item";
+  qty?: number;
+  unit?: string;
+  rate?: number;
+  by: string;
+}
 export interface SupplierPayment { id: string; supplierId: string; date: string; amount: number; method: PayMethod; ref: string; by: string; }
 
 /** Milk bought from a supplier / farmer, with quality readings and payment */

@@ -370,6 +370,7 @@ export function SettingsPage() {
   const [s, setS] = useState({ ...db.settings });
   const [u, setU] = useState({ name: "", username: "", password: "", role: "cashier" as Role });
   const [resetOpen, setResetOpen] = useState(false);
+  const [toggleTarget, setToggleTarget] = useState<{ id: string; name: string; active: boolean } | null>(null);
   const restoreRef = useRef<HTMLInputElement>(null);
   const isOwner = currentUser()?.role === "owner";
 
@@ -427,8 +428,8 @@ export function SettingsPage() {
                     <Badge tone={x.role === "owner" ? "cream" : x.role === "manager" ? "pine" : "neutral"}>{x.role}</Badge>
                     {x.role !== "owner" && (
                       <button
-                        onClick={() => toggleUserActive(x.id)}
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border transition-colors ${x.active ? "border-line dark:border-dline text-mute hover:text-bad-600" : "border-ok-500/30 text-ok-600"}`}
+                        onClick={() => setToggleTarget({ id: x.id, name: x.name, active: x.active })}
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${x.active ? "border-line dark:border-dline text-mute hover:text-bad-600" : "border-ok-500/30 text-ok-600"}`}
                       >
                         {x.active ? "Disable" : "Enable"}
                       </button>
@@ -455,8 +456,13 @@ export function SettingsPage() {
       </div>
       <Confirm open={resetOpen} onClose={() => setResetOpen(false)} danger yesLabel="Yes, clear everything"
         title="Reset all shop data?"
-        sub="All current records (customers, milk entries, sales, payments, staff, suppliers, expenses and bills) will be cleared to start fresh. Download a backup first if needed."
+        sub="Are you sure you are doing this right? All current records (customers, milk entries, sales, payments, staff, suppliers, expenses and bills) will be cleared to start fresh."
         onYes={resetDemo} />
+      <Confirm open={!!toggleTarget} onClose={() => setToggleTarget(null)} danger={toggleTarget?.active}
+        yesLabel={toggleTarget?.active ? "Yes, disable login" : "Yes, enable login"}
+        title={`${toggleTarget?.active ? "Disable" : "Enable"} staff account for ${toggleTarget?.name}?`}
+        sub={toggleTarget?.active ? "Are you sure? This staff member won't be able to sign in until re-enabled." : "Are you sure you want to re-enable sign-in for this staff member?"}
+        onYes={() => toggleTarget && toggleUserActive(toggleTarget.id)} />
     </div>
   );
 }

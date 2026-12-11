@@ -46,13 +46,14 @@ export default function Login() {
         <div className="absolute inset-0">
           <FluxLines
             colors={["#ffffff", "#ffffff", "#ffffff"]}
-            speed={0.5}
+            speed={0.45}
             scale={1.8}
-            turbulence={1.15}
+            turbulence={1.1}
             fluidity={0.12}
-            mouseStrength={1.1}
-            mouseRadius={0.38}
-            opacity={0.78}
+            mouseStrength={0.8}
+            mouseRadius={0.35}
+            glow={0.85}
+            opacity={0.52}
           />
         </div>
         <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/65 pointer-events-none" />
@@ -155,9 +156,10 @@ export default function Login() {
           <FluxLines
             lightMode={theme === "light"}
             colors={["#ffffff", "#ffffff", "#ffffff"]}
-            speed={0.38}
+            speed={0.35}
             scale={2.0}
-            opacity={theme === "dark" ? 0.25 : 0.16}
+            glow={0.65}
+            opacity={theme === "dark" ? 0.14 : 0.1}
           />
         </div>
         <button
@@ -188,14 +190,14 @@ export default function Login() {
             <form onSubmit={submit} className="mt-5 space-y-4">
               <Field label="Username or mobile number">
                 <div className="relative">
-                  <UserRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-                  <input className="inp pl-9" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. admin or customer mobile" autoFocus />
+                  <UserRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
+                  <input className="inp pl-10" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. admin or customer mobile" autoFocus />
                 </div>
               </Field>
               <Field label="Password">
                 <div className="relative">
-                  <KeyRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-                  <input type={showPwd ? "text" : "password"} className="inp pl-9 pr-10" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+                  <KeyRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
+                  <input type={showPwd ? "text" : "password"} className="inp pl-10 pr-10" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
                   <button
                     type="button"
                     onClick={() => setShowPwd((v) => !v)}

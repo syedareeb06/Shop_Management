@@ -105,9 +105,9 @@ export function Field({ label, children, hint, className }: { label: string; chi
 export function SearchBox({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
   return (
     <div className={cx("relative", className)}>
-      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute dark:text-dmute" />
-      <input className="inp pl-8" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder ?? "Search…"} />
-      {value && <button onClick={() => onChange("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute hover:text-ink dark:hover:text-dink"><X size={13} /></button>}
+      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute dark:text-dmute pointer-events-none" />
+      <input className="inp pl-9 pr-8" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder ?? "Search…"} />
+      {value && <button type="button" onClick={() => onChange("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute hover:text-ink dark:hover:text-dink"><X size={13} /></button>}
     </div>
   );
 }
@@ -160,32 +160,34 @@ export function Tabs({ tabs, active, onChange }: { tabs: { id: string; label: st
   const dark = theme === "dark";
   const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === active));
   return (
-    <GooeyNav
-      items={tabs.map((t) => ({
-        icon: t.icon ? <t.icon size={13.5} /> : undefined,
-        label: (
-          <span className="inline-flex items-center gap-1.5">
-            {t.label}
-            {!!t.badge && (
-              <span className="text-[10px] px-1.5 py-px rounded-full font-bold num bg-bad-500 text-white">
-                {t.badge}
-              </span>
-            )}
-          </span>
-        ),
-      }))}
-      activeIndex={activeIndex}
-      onChange={(idx) => {
-        const target = tabs[idx];
-        if (target) onChange(target.id);
-      }}
-      color="#131389"
-      activeTextColor="#ffffff"
-      theme={dark ? "dark" : "light"}
-      size="sm"
-      frame
-      className="border border-line dark:border-dline rounded-full"
-    />
+    <div className="max-w-full overflow-x-auto pb-0.5">
+      <GooeyNav
+        items={tabs.map((t) => ({
+          icon: t.icon ? <t.icon size={13.5} /> : undefined,
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              {t.label}
+              {!!t.badge && (
+                <span className="text-[10px] px-1.5 py-px rounded-full font-bold num bg-bad-500 text-white">
+                  {t.badge}
+                </span>
+              )}
+            </span>
+          ),
+        }))}
+        activeIndex={activeIndex}
+        onChange={(idx) => {
+          const target = tabs[idx];
+          if (target) onChange(target.id);
+        }}
+        color="#131389"
+        activeTextColor="#ffffff"
+        theme={dark ? "dark" : "light"}
+        size="sm"
+        frame
+        className="border border-line dark:border-dline rounded-full"
+      />
+    </div>
   );
 }
 
