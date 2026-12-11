@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users, Loader2, Truck, MessageCircle, Wallet } from "lucide-react";
+import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users, Loader2, Truck, MessageCircle, Wallet, Info, FileText, MapPin, ExternalLink } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
-import { Btn, Field } from "../components/ui";
+import { Btn, Field, Modal } from "../components/ui";
 import FluxLines from "../components/FluxLines";
 import CrystalizedBall from "../components/reactbits/CrystalizedBall";
-import GhostCursor from "../components/reactbits/GhostCursor";
 import RotatingText from "../components/reactbits/RotatingText";
 import CardSwap, { Card as SwapCard } from "../components/reactbits/CardSwap";
 import Magnet from "../components/reactbits/Magnet";
+import { AboutSection, TermsSection, BILAL_DAIRY_MAPS_URL } from "./InfoPages";
 import { inr } from "../lib/format";
 import { salesOn, customerBalance, todayISO, monthNow, monthLabel } from "../lib/calc";
 
@@ -22,6 +22,7 @@ export default function Login() {
   const [rn, setRn] = useState("");
   const [rm, setRm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [infoModal, setInfoModal] = useState<"about" | "terms" | null>(null);
 
   const today = salesOn(db, todayISO());
   const topDue = [...db.customers].map((c) => ({ c, b: customerBalance(db, c.id) })).sort((a, b) => b.b - a.b)[0];
@@ -54,7 +55,6 @@ export default function Login() {
             opacity={0.78}
           />
         </div>
-        <GhostCursor color="#e0a93e" brightness={1.1} trailLength={18} size={34} edgeIntensity={0.4} clickPuff zIndex={1} />
         <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/65 pointer-events-none" />
         <div className="relative z-10 flex flex-col h-full">
           <div className="flex items-center justify-between gap-3">
@@ -66,7 +66,7 @@ export default function Login() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <CrystalizedBall size={38} speed={0.7} />
+              <CrystalizedBall preset="aurora" theme="dark" size={44} speed={0.75} />
               <Magnet padding={24} magnetStrength={0.2}>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/12 text-[11px] font-medium text-pine-200">
                   <Lock size={11} className="text-cream-400" /> Ledger v2
@@ -255,8 +255,30 @@ export default function Login() {
               </div>
             )}
           </div>
+
+          <div className="mt-6 pt-4 border-t border-line dark:border-dline flex flex-wrap items-center justify-center gap-2 text-[11.5px] text-mute dark:text-dmute">
+            <button type="button" onClick={() => setInfoModal("about")} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-line dark:border-dline hover:bg-pine-50 dark:hover:bg-dcard2 font-semibold cursor-pointer">
+              <Info size={12} /> About &amp; Contact
+            </button>
+            <button type="button" onClick={() => setInfoModal("terms")} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-line dark:border-dline hover:bg-pine-50 dark:hover:bg-dcard2 font-semibold cursor-pointer">
+              <FileText size={12} /> Terms &amp; Conditions
+            </button>
+            <a href={BILAL_DAIRY_MAPS_URL} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-line dark:border-dline hover:bg-pine-50 dark:hover:bg-dcard2 font-semibold text-pine-700 dark:text-emerald-300">
+              <MapPin size={12} /> BILAL DAIRY <ExternalLink size={10} />
+            </a>
+          </div>
         </div>
       </div>
+
+      <Modal
+        open={!!infoModal}
+        onClose={() => setInfoModal(null)}
+        wide
+        title={infoModal === "terms" ? "Terms & Conditions — Bilal Dairy" : "About & Contact — Bilal Dairy"}
+        sub="Bilal Dairy & General Store · ShopKhata"
+      >
+        {infoModal === "about" ? <AboutSection onOpenTerms={() => setInfoModal("terms")} /> : <TermsSection onOpenAbout={() => setInfoModal("about")} />}
+      </Modal>
     </div>
   );
 }

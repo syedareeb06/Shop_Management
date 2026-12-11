@@ -3,6 +3,7 @@ import { Wallet, ArrowDownLeft, ArrowUpRight, Lock, CheckCircle2, AlertTriangle,
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
 import { Btn, Card, CardHead, Badge, Modal, Field, TableWrap, StatusBadge } from "../components/ui";
+import SlideCommit from "../components/reactbits/SlideCommit";
 import { inr, fmtDateFull, METHOD_LABEL } from "../lib/format";
 import { dayCash, todayISO, shiftDate } from "../lib/calc";
 import { exportXLSX } from "../lib/excel";
@@ -41,7 +42,7 @@ function DailySalesCard({ date }: { date: string }) {
 
 export default function CashBook() {
   const db = useDb();
-  const { closeDay, canDo } = useApp();
+  const { closeDay, canDo, theme } = useApp();
   const [date, setDate] = useState(todayISO());
   const [open, setOpen] = useState(false);
   const [actual, setActual] = useState(0);
@@ -177,9 +178,23 @@ export default function CashBook() {
             Difference: {actual > dc.expected ? `excess ${inr(actual - dc.expected)}` : `short ${inr(dc.expected - actual)}`}
           </p>
         )}
-        <div className="flex justify-end gap-2 mt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mt-5">
           <Btn variant="outline" onClick={() => setOpen(false)}>Cancel</Btn>
-          <Btn onClick={() => { if (closeDay({ date, actual, note })) setOpen(false); }}><Lock size={14} /> Confirm closing</Btn>
+          <SlideCommit
+            key={date + String(open)}
+            label="Slide to lock cash box"
+            doneLabel="Day closed!"
+            trackColor={theme === "dark" ? "#16211b" : "#0b4a31"}
+            handleColor="#e0a93e"
+            successColor="#16a34a"
+            width={248}
+            height={44}
+            onConfirm={async () => {
+              if (!closeDay({ date, actual, note })) throw new Error("Failed");
+              await new Promise((r) => setTimeout(r, 450));
+              setOpen(false);
+            }}
+          />
         </div>
       </Modal>
     </div>

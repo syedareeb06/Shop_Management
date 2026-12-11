@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard, Users, UserPlus, Milk, PackageOpen, ShoppingCart, Receipt, Briefcase, Truck,
   Flame, Wallet, MessageCircle, FileBarChart2, FileSpreadsheet, ScrollText, Settings, LogOut,
-  Moon, Sun, Bell, Menu, Search, X, ChevronRight, Store, IndianRupee, CheckCircle2, Plus, CornerDownLeft,
+  Moon, Sun, Bell, Menu, Search, X, ChevronRight, Store, IndianRupee, CheckCircle2, Plus, CornerDownLeft, Info, FileText, MapPin, ExternalLink,
 } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { can, notices, customerBalance, lowStock, dayCash, todayISO, type Notice } from "../lib/calc";
@@ -11,6 +11,7 @@ import PageBackground from "../components/PageBackground";
 import AnimatedList from "../components/reactbits/AnimatedList";
 import { CloudBadge } from "../components/CloudUI";
 import { inr } from "../lib/format";
+import { BILAL_DAIRY_MAPS_URL } from "./InfoPages";
 import type { Perm } from "../lib/types";
 
 interface NavItem { route: string; label: string; icon: any; perm?: Perm; }
@@ -45,6 +46,10 @@ const GROUPS: NavGroup[] = [
   { title: "System", items: [
     { route: "audit", label: "Audit Logs", icon: ScrollText, perm: "audit.view" },
     { route: "settings", label: "Settings", icon: Settings, perm: "settings.manage" },
+  ]},
+  { title: "Store Info", items: [
+    { route: "about", label: "About & Contact", icon: Info },
+    { route: "terms", label: "Terms & Conditions", icon: FileText },
   ]},
 ];
 
@@ -365,9 +370,22 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="flex-1 px-4 sm:px-6 py-6 max-w-[1400px] w-full mx-auto">{children}</main>
-        <footer className="px-6 py-4 text-[11px] text-mute dark:text-dmute border-t border-line dark:border-dline flex flex-wrap gap-2 items-center justify-between bg-card/40 dark:bg-dcard/30">
-          <span className="flex items-center gap-1.5"><Store size={12} /> {db.settings.shopName}{db.settings.address ? ` · ${db.settings.address}` : ""}</span>
-          <span className="flex items-center gap-1.5"><IndianRupee size={11} /> All amounts in INR · Export backups anytime from Settings</span>
+        <footer className="px-6 py-4 text-[11.5px] text-mute dark:text-dmute border-t border-line dark:border-dline flex flex-wrap gap-3 items-center justify-between bg-card/55 dark:bg-dcard/45 backdrop-blur-xs">
+          <span className="flex items-center gap-1.5 font-medium text-inksoft dark:text-dmute">
+            <Store size={12} className="text-pine-600 dark:text-emerald-300" /> {db.settings.shopName}{db.settings.address ? ` · ${db.settings.address}` : ""}
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <button onClick={() => nav("about")} className="inline-flex items-center gap-1 font-semibold hover:text-pine-700 dark:hover:text-emerald-300 transition-colors cursor-pointer">
+              <Info size={12} /> About &amp; Contact
+            </button>
+            <button onClick={() => nav("terms")} className="inline-flex items-center gap-1 font-semibold hover:text-pine-700 dark:hover:text-emerald-300 transition-colors cursor-pointer">
+              <FileText size={12} /> Terms &amp; Conditions
+            </button>
+            <a href={BILAL_DAIRY_MAPS_URL} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-semibold text-pine-700 dark:text-emerald-300 hover:underline">
+              <MapPin size={12} /> BILAL DAIRY on Google <ExternalLink size={10} />
+            </a>
+            <span className="hidden md:inline-flex items-center gap-1 text-mute/80"><IndianRupee size={11} /> INR</span>
+          </div>
         </footer>
       </div>
       <Toasts />

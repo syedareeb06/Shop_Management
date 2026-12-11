@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Home, Milk as MilkIcon, ShoppingCart, Wallet, Receipt, History, UserRound, LogOut, Sun, Moon, ShieldCheck, MessageCircle } from "lucide-react";
+import { Home, Milk as MilkIcon, ShoppingCart, Wallet, Receipt, History, UserRound, LogOut, Sun, Moon, ShieldCheck, MessageCircle, Info, FileText, MapPin, ExternalLink } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
-import { Card, Badge, StatusBadge, MonthNav, Avatar, TableWrap, EmptyState, Toasts, cx } from "../components/ui";
+import { Card, Badge, StatusBadge, MonthNav, Avatar, TableWrap, EmptyState, Toasts, Modal, cx } from "../components/ui";
 import { BillModal } from "../components/docmodals";
 import FluxLines from "../components/FluxLines";
 import PageBackground from "../components/PageBackground";
+import { AboutSection, TermsSection, BILAL_DAIRY_MAPS_URL } from "./InfoPages";
 import ElectricBorder from "../components/reactbits/ElectricBorder";
 import AnimatedContent from "../components/reactbits/AnimatedContent";
 import ReflectiveCard from "../components/reactbits/ReflectiveCard";
@@ -32,6 +33,7 @@ export default function CustomerPortal() {
   const [tab, setTab] = useState("home");
   const [month, setMonth] = useState(monthNow());
   const [viewBill, setViewBill] = useState<Bill | null>(null);
+  const [infoModal, setInfoModal] = useState<"about" | "terms" | null>(null);
 
   const data = useMemo(() => {
     if (!c) return null;
@@ -326,9 +328,25 @@ export default function CustomerPortal() {
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 py-6 pb-24 sm:pb-10 relative z-10">
         {tabs[tab]}
+        <div className="mt-6 pt-4 border-t border-line dark:border-dline flex flex-wrap items-center justify-between gap-2 text-xs text-mute dark:text-dmute">
+          <span className="font-semibold text-inksoft dark:text-dmute">{db.settings.shopName}</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <button onClick={() => setInfoModal("about")} className="inline-flex items-center gap-1 font-semibold hover:text-pine-700 dark:hover:text-emerald-300 cursor-pointer"><Info size={12} /> About &amp; Contact</button>
+            <button onClick={() => setInfoModal("terms")} className="inline-flex items-center gap-1 font-semibold hover:text-pine-700 dark:hover:text-emerald-300 cursor-pointer"><FileText size={12} /> Terms &amp; Conditions</button>
+            <a href={BILAL_DAIRY_MAPS_URL} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-semibold text-pine-700 dark:text-emerald-300 hover:underline"><MapPin size={12} /> BILAL DAIRY on Google <ExternalLink size={10} /></a>
+          </div>
+        </div>
       </main>
 
       {viewBill && <BillModal bill={viewBill} customer={c} settings={db.settings} onClose={() => setViewBill(null)} />}
+      <Modal
+        open={!!infoModal}
+        onClose={() => setInfoModal(null)}
+        wide
+        title={infoModal === "terms" ? "Terms & Conditions — Bilal Dairy" : "About & Contact — Bilal Dairy"}
+      >
+        {infoModal === "about" ? <AboutSection onOpenTerms={() => setInfoModal("terms")} /> : <TermsSection onOpenAbout={() => setInfoModal("about")} />}
+      </Modal>
       <Toasts />
     </div>
   );

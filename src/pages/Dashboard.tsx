@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import {
   Users, UserPlus, Milk, PackageOpen, Wallet, TrendingUp, TrendingDown, IndianRupee, Banknote,
   Smartphone, Landmark, AlertTriangle, Briefcase, Truck, Flame, ShoppingCart, ArrowUpRight,
-  CheckCircle2, Lock, ChevronRight,
+  CheckCircle2, Lock, ChevronRight, Info, FileText, MapPin, ExternalLink,
 } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
@@ -13,6 +13,7 @@ import AnimatedList from "../components/reactbits/AnimatedList";
 import AnimatedContent from "../components/reactbits/AnimatedContent";
 import Crosshair from "../components/reactbits/Crosshair";
 import ElectricBorder from "../components/reactbits/ElectricBorder";
+import { StoreHighlightsLoop, BILAL_DAIRY_MAPS_URL } from "./InfoPages";
 import { inr, qty, fmtDate } from "../lib/format";
 import {
   todayISO, monthNow, salesOn, salesSeries, methodSplit, outstandingByCustomer,
@@ -370,6 +371,29 @@ export default function Dashboard() {
         </div>
       </Card>
       </ElectricBorder>
+
+      {/* Bottom About, Store Highlights & Terms Strip */}
+      <Card className="mt-4 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <p className="font-display font-bold text-[15px]">{db.settings.shopName} — Store Info &amp; Legal</p>
+            <p className="text-xs text-mute dark:text-dmute">About our store, Google Business contact details, and billing terms</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Btn size="sm" variant="outline" onClick={() => nav("about")}><Info size={13} /> About &amp; Contact</Btn>
+            <Btn size="sm" variant="outline" onClick={() => nav("terms")}><FileText size={13} /> Terms &amp; Conditions</Btn>
+            <a
+              href={BILAL_DAIRY_MAPS_URL}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-pine-700 hover:bg-pine-600 text-white text-xs font-semibold transition-colors"
+            >
+              <MapPin size={13} /> BILAL DAIRY on Google <ExternalLink size={11} />
+            </a>
+          </div>
+        </div>
+        <StoreHighlightsLoop theme={theme} />
+      </Card>
     </div>
   );
 }

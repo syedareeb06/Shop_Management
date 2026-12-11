@@ -23,6 +23,8 @@ const ROUTE_BG: Record<string, BackgroundVariant> = {
   whatsapp: "molten",
   excel: "molten",
   settings: "molten",
+  about: "rings",
+  terms: "flux",
 };
 
 export function backgroundForRoute(route: string): BackgroundVariant {

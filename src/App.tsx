@@ -3,7 +3,6 @@ import { useApp } from "./lib/store";
 import Login from "./pages/Login";
 import Shell from "./pages/Shell";
 import LoadingScreen from "./components/LoadingScreen";
-import GlowCursor from "./components/reactbits/GlowCursor";
 import ClickSpark from "./components/reactbits/ClickSpark";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
@@ -19,6 +18,7 @@ import CashBook from "./pages/CashBook";
 import Reports from "./pages/Reports";
 import CustomerPortal from "./pages/CustomerPortal";
 import { WhatsAppPage, ExcelPage, AuditPage, SettingsPage } from "./pages/SystemPages";
+import { AboutPage, TermsPage } from "./pages/InfoPages";
 import { EmptyState, Btn } from "./components/ui";
 import { ShieldCheck } from "lucide-react";
 import type { Role } from "./lib/types";
@@ -43,10 +43,12 @@ const ROUTE_ROLES: Record<string, Role[]> = {
   excel: ["owner", "manager"],
   audit: ["owner", "manager"],
   settings: ["owner"],
+  about: ["owner", "manager", "cashier", "milkstaff"],
+  terms: ["owner", "manager", "cashier", "milkstaff"],
 };
 
 export default function App() {
-  const { route, sessionUserId, currentUser, nav, theme } = useApp();
+  const { route, sessionUserId, currentUser, nav } = useApp();
   const user = currentUser();
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const [booting, setBooting] = useState(() => !reduced);
@@ -114,6 +116,8 @@ export default function App() {
         case "excel": return <ExcelPage />;
         case "audit": return <AuditPage />;
         case "settings": return <SettingsPage />;
+        case "about": return <AboutPage />;
+        case "terms": return <TermsPage />;
         default: return <Dashboard />;
       }
     })();
@@ -124,25 +128,14 @@ export default function App() {
   return (
     <ClickSpark
       sparkColor={["#1f7350", "#e0a93e", "#34d399"]}
-      sparkCount={10}
-      sparkRadius={22}
-      sparkSize={8}
-      duration={420}
+      sparkCount={8}
+      sparkRadius={18}
+      sparkSize={7}
+      duration={380}
       layer="front"
       disabled={reduced}
       style={{ height: "auto", minHeight: "100vh" }}
     >
-      <GlowCursor
-        theme={theme}
-        color="#1f7350"
-        secondaryColor="#e0a93e"
-        intensity={0.55}
-        glow={0.85}
-        trailWidth={18}
-        quality="medium"
-        enabled={!reduced}
-        style={{ position: "fixed", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 60 }}
-      />
       {view}
     </ClickSpark>
   );
