@@ -270,8 +270,6 @@ export function notices(db: DB): Notice[] {
   const out: Notice[] = [];
   const t = todayISO();
   const m = monthNow();
-  const pendingReq = db.accessRequests.filter((r) => r.status === "pending");
-  if (pendingReq.length) out.push({ id: "req", tone: "warn", title: `${pendingReq.length} access request${pendingReq.length > 1 ? "s" : ""} waiting`, sub: pendingReq.map((r) => r.name).join(", "), route: "customers", params: { tab: "requests" } });
   const ls = lowStock(db);
   if (ls.length) out.push({ id: "low", tone: "bad", title: `${ls.length} product${ls.length > 1 ? "s" : ""} low on stock`, sub: ls.slice(0, 3).map((p) => p.name).join(", ") + (ls.length > 3 ? "…" : ""), route: "products" });
   const today = dayCash(db, t);

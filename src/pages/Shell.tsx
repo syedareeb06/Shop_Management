@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import {
-  LayoutDashboard, Users, UserPlus, Milk, PackageOpen, ShoppingCart, Receipt, Briefcase, Truck,
+  LayoutDashboard, Users, Milk, PackageOpen, ShoppingCart, Receipt, Briefcase, Truck,
   Flame, Wallet, MessageCircle, FileBarChart2, FileSpreadsheet, ScrollText, Settings, LogOut,
   Moon, Sun, Bell, Menu, Search, X, ChevronRight, Store, IndianRupee, CheckCircle2, Plus, CornerDownLeft, Info, FileText, MapPin, ExternalLink,
 } from "lucide-react";
@@ -24,7 +24,6 @@ const GROUPS: NavGroup[] = [
     title: "Customers",
     items: [
       { route: "customers", label: "All Customers", icon: Users },
-      { route: "customers", label: "Access Requests", icon: UserPlus, perm: "customers.manage" },
     ],
   },
   { title: "Milk", items: [{ route: "milk", label: "Milk Book", icon: Milk, perm: "milk.view" }] },
@@ -242,12 +241,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const user = currentUser();
   const role = user?.role ?? "cashier";
 
-  const pendingReqCount = useMemo(() => db.accessRequests.filter((r) => r.status === "pending").length, [db.accessRequests]);
   const lowStockCount = useMemo(() => lowStock(db).length, [db.products]);
   const todayCashClosed = useMemo(() => !!dayCash(db, todayISO()).closing, [db.closings]);
 
   const badgeCount = (label: string) => {
-    if (label === "Access Requests" && pendingReqCount > 0) return pendingReqCount;
     if (label === "Products & Inventory" && lowStockCount > 0) return lowStockCount;
     return 0;
   };
@@ -259,9 +256,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   const activeLabel = useMemo(() => {
     if (route === "customer") return "Customer Profile";
-    if (route === "customers" && params.tab === "requests") return "Access Requests";
     return GROUPS.flatMap((g) => g.items).find((i) => i.route === route)?.label ?? "ShopKhata";
-  }, [route, params.tab]);
+  }, [route]);
 
   return (
     <div className="min-h-screen ambient flex relative">
@@ -289,12 +285,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                 <p className="px-2.5 text-[10px] font-bold uppercase tracking-[.14em] text-pine-400/90 mb-1.5">{t(g.title)}</p>
                 <div className="space-y-0.5">
                   {items.map((it) => {
-                    const active = it.label === "Access Requests"
-                      ? route === "customers" && params.tab === "requests"
-                      : (route === it.route && params.tab !== "requests") || (it.route === "customers" && route === "customer" && it.label === "All Customers");
+                    const active = route === it.route || (it.route === "customers" && route === "customer" && it.label === "All Customers");
                     const count = badgeCount(it.label);
                     return (
-                      <button key={it.label} onClick={() => nav(it.route, it.route === "customers" && it.label === "Access Requests" ? { tab: "requests" } : {})}
+                      <button key={it.label} onClick={() => nav(it.route, {})}
                         className={cx(
                           "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] text-[13px] font-medium transition-all",
                           active ? "bg-white/12 text-white shadow-xs font-semibold" : "text-pine-200/90 hover:bg-white/[0.06] hover:text-white"

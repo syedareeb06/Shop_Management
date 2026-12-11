@@ -59,7 +59,6 @@ export default function CustomerProfile() {
               <h1 className="font-display font-bold text-xl">{c.name}</h1>
               <Badge tone="pine">{c.code}</Badge>
               <StatusBadge status={c.active ? "active" : "inactive"} />
-              {c.loginEnabled && <Badge tone="info">portal login on</Badge>}
             </div>
             <p className="text-[13px] text-mute dark:text-dmute mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className="inline-flex items-center gap-1 num"><Phone size={12} /> {c.mobile}</span>

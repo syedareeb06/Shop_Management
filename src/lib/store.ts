@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import type { DB, User, Role, PayMethod, Settings, MilkReceipt } from "./types";
 import type { Lang } from "./i18n";
 import { buildSeed, normalizeDb } from "./seed";
+import { hashPassword, verifyPassword } from "./auth";
 import {
   can, canEditMilkDate, rateForDate, round2, todayISO, monthNow, daysInMonth, pad, buildBill, dayCash, endOfMonth,
 } from "./calc";
@@ -33,7 +34,8 @@ interface AppState {
   dismissToast: (id: number) => void;
 
   /* auth */
-  login: (username: string, password: string) => string | null;
+  login: (username: string, password: string) => Promise<string | null>;
+  setupOwner: (d: { name: string; username: string; password: string }) => Promise<string | null>;
   logout: () => void;
   currentUser: () => User | null;
   canDo: (perm: Perm) => boolean;
@@ -41,9 +43,6 @@ interface AppState {
   /* customers */
   saveCustomer: (data: Partial<DB["customers"][number]> & { name: string; mobile: string }, id?: string) => boolean;
   toggleCustomer: (id: string) => void;
-  resetAccess: (customerId: string) => void;
-  requestAccess: (name: string, mobile: string) => string | null;
-  decideRequest: (requestId: string, approve: boolean, customerId?: string, tempPassword?: string) => void;
 
   /* milk */
   setMilkEntry: (customerId: string, date: string, raw: string) => void;
@@ -89,7 +88,8 @@ interface AppState {
 
   /* system */
   saveSettings: (s: Settings) => void;
-  addUser: (u: { name: string; username: string; password: string; role: Role }) => string | null;
+  addUser: (u: { name: string; username: string; password: string; role: Role }) => Promise<string | null>;
+  changeUserPassword: (userId: string, newPassword: string, currentPassword?: string) => Promise<string | null>;
   toggleUserActive: (id: string) => void;
   importCustomers: (rows: { name: string; mobile: string; address: string; openingBalance: number; defaultMilkQty: number }[]) => number;
   importProducts: (rows: { name: string; unit: string; price: number; costPrice: number; stock: number; minStock: number; category: string }[]) => number;
@@ -155,16 +155,45 @@ export const useApp = create<AppState>()(
         },
         dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
-        login: (username, password) => {
+        login: async (username, password) => {
           const u = get().db.users.find((x) => x.username.toLowerCase() === username.trim().toLowerCase());
-          if (!u || u.password !== password) return "Invalid username or password.";
+          if (!u) return "Invalid username or password.";
+          if (u.role === "customer") return "Customer portal is disabled. Only owner and staff can sign in.";
           if (!u.active) return "This account has been disabled. Contact the shop owner.";
-          if (u.role === "customer") {
-            const c = get().db.customers.find((x) => x.id === u.customerId);
-            if (!c?.active || !c?.loginEnabled) return "Your account is not active yet. Please ask the shop to approve access.";
+          if (!u.password) return "Owner password is not set yet. Finish setup first.";
+          const check = await verifyPassword(password, u.password);
+          if (!check.ok) return "Invalid username or password.";
+          if (check.needsUpgrade) {
+            const hashed = await hashPassword(password);
+            set((s) => ({
+              db: { ...s.db, users: s.db.users.map((x) => (x.id === u.id ? { ...x, password: hashed } : x)) },
+            }));
           }
-          set({ sessionUserId: u.id, route: u.role === "customer" ? "portal" : "dashboard", params: {} });
+          set({ sessionUserId: u.id, route: "dashboard", params: {} });
           get().toast(`Welcome back, ${u.name.split(" ")[0]}!`, "ok");
+          return null;
+        },
+        setupOwner: async ({ name, username, password }) => {
+          const owners = get().db.users.filter((x) => x.role === "owner");
+          const owner = owners[0];
+          if (!owner || !owners.every((x) => !x.password)) return "Owner password is already configured.";
+          const cleanUser = username.trim();
+          const cleanName = name.trim() || owner.name;
+          if (cleanUser.length < 2) return "Enter an owner username (min 2 characters).";
+          if (password.length < 6) return "Password must be at least 6 characters.";
+          const hashed = await hashPassword(password);
+          set((s) => ({
+            db: {
+              ...s.db,
+              settings: { ...s.db.settings, ownerName: cleanName },
+              users: s.db.users.map((x) => (x.id === owner.id ? { ...x, name: cleanName, username: cleanUser, password: hashed, active: true } : x)),
+            },
+            sessionUserId: owner.id,
+            route: "dashboard",
+            params: {},
+          }));
+          log("CREATE", "user", cleanUser, "Owner account password configured");
+          get().toast(`Owner account ready — welcome, ${cleanName.split(" ")[0]}!`, "ok");
           return null;
         },
         logout: () => set({ sessionUserId: null, route: "login", params: {}, sidebarOpen: false }),
@@ -194,48 +223,6 @@ export const useApp = create<AppState>()(
           set((s) => ({ db: { ...s.db, customers: s.db.customers.map((x) => (x.id === id ? { ...x, active: !x.active } : x)) } }));
           log("UPDATE", "customer", c.code, `${c.name} ${c.active ? "deactivated (records preserved)" : "activated"}`);
           get().toast(c.active ? "Customer deactivated — history preserved" : "Customer activated", "info");
-        },
-        resetAccess: (customerId) => {
-          if (!guard("customers.manage")) return;
-          const c = get().db.customers.find((x) => x.id === customerId);
-          set((s) => ({
-            db: {
-              ...s.db,
-              customers: s.db.customers.map((x) => (x.id === customerId ? { ...x, loginEnabled: false } : x)),
-              users: s.db.users.map((u) => (u.customerId === customerId ? { ...u, active: false } : u)),
-            },
-          }));
-          log("UPDATE", "customer_access", customerId, `Portal access revoked for ${c?.name}`);
-          get().toast("Portal access revoked", "warn");
-        },
-        requestAccess: (name, mobile) => {
-          const db = get().db;
-          if (db.accessRequests.some((r) => r.mobile === mobile && r.status === "pending"))
-            return "A request for this mobile number is already pending.";
-          set((s) => ({ db: { ...s.db, accessRequests: [{ id: uid(), name, mobile, requestedAt: todayISO(), status: "pending" }, ...s.db.accessRequests] } }));
-          return null;
-        },
-        decideRequest: (requestId, approve, customerId, tempPassword) => {
-          if (!guard("customers.manage")) return;
-          const db = get().db;
-          const req = db.accessRequests.find((r) => r.id === requestId);
-          if (!req) return;
-          let users = db.users;
-          let customers = db.customers;
-          if (approve && customerId) {
-            customers = customers.map((c) => (c.id === customerId ? { ...c, loginEnabled: true } : c));
-            const existing = users.find((u) => u.customerId === customerId);
-            if (existing) users = users.map((u) => (u.id === existing.id ? { ...u, active: true, password: tempPassword || u.password } : u));
-            else users = [...users, { id: uid(), name: req.name, username: req.mobile, password: tempPassword || req.mobile.slice(-4) + "123", role: "customer", customerId, active: true, createdAt: todayISO() }];
-          }
-          set((s) => ({
-            db: {
-              ...s.db, users, customers,
-              accessRequests: s.db.accessRequests.map((r) => (r.id === requestId ? { ...r, status: approve ? "approved" : "rejected", linkedCustomerId: customerId, decidedAt: todayISO() } : r)),
-            },
-          }));
-          log(approve ? "APPROVE" : "REJECT", "access_request", requestId, `${req.name} (${req.mobile}) — ${approve ? "portal access granted" : "rejected"}`);
-          get().toast(approve ? "Access approved — customer can now log in" : "Request rejected", approve ? "ok" : "warn");
         },
 
         setMilkEntry: (customerId, date, raw) => {
@@ -591,14 +578,36 @@ export const useApp = create<AppState>()(
           log("UPDATE", "settings", "shop", "Shop settings updated");
           get().toast("Settings saved", "ok");
         },
-        addUser: (u) => {
+        addUser: async (u) => {
           if (!guard("settings.manage")) return "Not allowed";
+          if (u.role === "customer") return "Customer accounts are disabled in shop-only mode";
           const db = get().db;
-          if (db.users.some((x) => x.username.toLowerCase() === u.username.toLowerCase())) return "Username already taken";
+          if (db.users.some((x) => x.username.toLowerCase() === u.username.trim().toLowerCase())) return "Username already taken";
+          if (!u.name.trim() || !u.username.trim()) return "Enter name and username";
           if (u.password.length < 6) return "Password must be at least 6 characters";
-          set((s) => ({ db: { ...s.db, users: [...s.db.users, { id: uid(), ...u, active: true, createdAt: todayISO() }] } }));
-          log("CREATE", "user", u.username, `Created ${u.role} account for ${u.name}`);
+          const hashed = await hashPassword(u.password);
+          set((s) => ({ db: { ...s.db, users: [...s.db.users, { id: uid(), ...u, name: u.name.trim(), username: u.username.trim(), password: hashed, active: true, createdAt: todayISO() }] } }));
+          log("CREATE", "user", u.username.trim(), `Created ${u.role} account for ${u.name.trim()}`);
           get().toast("User account created", "ok");
+          return null;
+        },
+        changeUserPassword: async (userId, newPassword, currentPassword) => {
+          const cur = actor();
+          if (!cur) return "Please sign in first";
+          if (cur.role !== "owner" && cur.id !== userId) return "Only the owner can reset another user's password";
+          const target = get().db.users.find((x) => x.id === userId);
+          if (!target) return "User not found";
+          if (cur.id === userId && target.password) {
+            const check = await verifyPassword(currentPassword ?? "", target.password);
+            if (!check.ok) return "Current password is incorrect";
+          }
+          if (newPassword.length < 6) return "Password must be at least 6 characters";
+          const hashed = await hashPassword(newPassword);
+          set((s) => ({
+            db: { ...s.db, users: s.db.users.map((x) => (x.id === userId ? { ...x, password: hashed } : x)) },
+          }));
+          log("UPDATE", "user", target.username, `Updated password for ${target.name}`);
+          get().toast(`Password updated for ${target.name}`, "ok");
           return null;
         },
         toggleUserActive: (id) => {
@@ -696,8 +705,15 @@ export const useApp = create<AppState>()(
         },
         resetDemo: () => {
           if (!guard("settings.manage")) return;
-          set({ db: buildSeed() });
-          get().toast("Shop data cleared — starting fresh", "info");
+          const fresh = buildSeed();
+          set((s) => ({
+            db: {
+              ...fresh,
+              users: s.db.users.filter((u) => u.role !== "customer"),
+              settings: { ...fresh.settings, shopName: s.db.settings.shopName, ownerName: s.db.settings.ownerName },
+            },
+          }));
+          get().toast("Shop data cleared — user accounts preserved", "info");
         },
         log,
       };

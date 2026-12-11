@@ -6,7 +6,7 @@ export function buildSeed(): DB {
   const m0 = monthNow();
 
   const users: DB["users"] = [
-    { id: "u1", name: "Bilal Ahmed", username: "admin", password: "admin123", role: "owner", active: true, createdAt: t },
+    { id: "u1", name: "Bilal Ahmed", username: "bilal", password: "", role: "owner", active: true, createdAt: t },
   ];
 
   const categories: DB["categories"] = [

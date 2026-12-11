@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, PhoneCall, Send, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users, Loader2, Truck, MessageCircle, Wallet, Info, FileText, MapPin, ExternalLink } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Milk, ArrowRight, ShieldCheck, UserRound, KeyRound, Eye, EyeOff, Sun, Moon, Lock, CheckCircle2, TrendingUp, Users, Loader2, Truck, MessageCircle, Wallet, Info, FileText, MapPin, ExternalLink } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { Btn, Field, Modal, LangSelect } from "../components/ui";
 import { useT } from "../lib/i18n";
@@ -14,15 +14,18 @@ import { salesOn, customerBalance, todayISO, monthNow, monthLabel } from "../lib
 
 export default function Login() {
   const db = useDb();
-  const { login, requestAccess, toast, theme, toggleTheme } = useApp();
+  const { login, setupOwner, theme, toggleTheme } = useApp();
   const { t } = useT();
+  const owners = useMemo(() => db.users.filter((u) => u.role === "owner"), [db.users]);
+  const needsSetup = owners.length > 0 && owners.every((u) => !u.password);
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [setupName, setSetupName] = useState(owners[0]?.name ?? "Bilal Ahmed");
+  const [setupUsername, setSetupUsername] = useState(owners[0]?.username ?? "bilal");
+  const [confirmPwd, setConfirmPwd] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [showReq, setShowReq] = useState(false);
-  const [rn, setRn] = useState("");
-  const [rm, setRm] = useState("");
   const [busy, setBusy] = useState(false);
   const [infoModal, setInfoModal] = useState<"about" | "terms" | null>(null);
 
@@ -31,14 +34,22 @@ export default function Login() {
   const monthSales = db.milkEntries.filter((e) => e.date.startsWith(monthNow()) && !e.absent).reduce((s, e) => s + e.amount, 0)
     + db.purchases.filter((p) => p.date.startsWith(monthNow())).reduce((s, p) => s + p.amount, 0);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErr(null);
     setBusy(true);
-    setTimeout(() => {
-      const r = login(username, password);
-      if (r) setErr(r);
+    try {
+      if (needsSetup) {
+        if (password !== confirmPwd) { setErr("Passwords do not match."); setBusy(false); return; }
+        const r = await setupOwner({ name: setupName, username: setupUsername, password });
+        if (r) setErr(r);
+      } else {
+        const r = await login(username, password);
+        if (r) setErr(r);
+      }
+    } finally {
       setBusy(false);
-    }, 380);
+    }
   };
 
   return (
@@ -188,21 +199,41 @@ export default function Login() {
 
           <div className="card p-6 sm:p-7">
             <div>
-              <h2 className="font-display font-bold text-[22px] tracking-tight">Sign in to workspace</h2>
-              <p className="text-[13px] text-mute dark:text-dmute mt-1">Enter your staff credentials or customer portal login.</p>
+              <h2 className="font-display font-bold text-[22px] tracking-tight">
+                {needsSetup ? "Set owner password" : "Staff & owner sign in"}
+              </h2>
+              <p className="text-[13px] text-mute dark:text-dmute mt-1">
+                {needsSetup
+                  ? "First-time setup — create your private owner password for Bilal Dairy."
+                  : "Authorized shop staff & owner workspace only."}
+              </p>
             </div>
 
             <form onSubmit={submit} className="mt-5 space-y-4">
-              <Field label="Username or mobile number">
-                <div className="relative">
-                  <UserRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
-                  <input className="inp pl-10" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. admin or customer mobile" autoFocus />
-                </div>
-              </Field>
-              <Field label={t("Password")}>
+              {needsSetup ? (
+                <>
+                  <Field label="Owner name">
+                    <input className="inp" value={setupName} onChange={(e) => setSetupName(e.target.value)} placeholder="Bilal Ahmed" required />
+                  </Field>
+                  <Field label="Owner username">
+                    <div className="relative">
+                      <UserRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
+                      <input className="inp pl-10" value={setupUsername} onChange={(e) => setSetupUsername(e.target.value)} placeholder="e.g. bilal" required autoFocus />
+                    </div>
+                  </Field>
+                </>
+              ) : (
+                <Field label="Username">
+                  <div className="relative">
+                    <UserRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
+                    <input className="inp pl-10" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Enter staff or owner username" autoComplete="username" required autoFocus />
+                  </div>
+                </Field>
+              )}
+              <Field label={needsSetup ? "Create password (min 6 chars)" : t("Password")}>
                 <div className="relative">
                   <KeyRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
-                  <input type={showPwd ? "text" : "password"} className="inp pl-10 pr-10" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+                  <input type={showPwd ? "text" : "password"} className="inp pl-10 pr-10" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete={needsSetup ? "new-password" : "current-password"} required />
                   <button
                     type="button"
                     onClick={() => setShowPwd((v) => !v)}
@@ -213,54 +244,25 @@ export default function Login() {
                   </button>
                 </div>
               </Field>
+              {needsSetup && (
+                <Field label="Confirm password">
+                  <div className="relative">
+                    <KeyRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
+                    <input type={showPwd ? "text" : "password"} className="inp pl-10" value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} placeholder="Re-enter password" autoComplete="new-password" required />
+                  </div>
+                </Field>
+              )}
               {err && (
                 <p className="text-[12.5px] font-medium text-bad-600 bg-bad-100/90 dark:bg-bad-500/15 dark:text-red-300 border border-bad-500/20 rounded-[10px] px-3 py-2 anim-pop">
                   {err}
                 </p>
               )}
               <Btn type="submit" className="w-full !py-2.5" disabled={busy}>
-                {busy ? <><Loader2 size={15} className="animate-spin" /> Verifying credentials…</> : <>{t("Sign in")} <ArrowRight size={15} /></>}
+                {busy
+                  ? <><Loader2 size={15} className="animate-spin" /> Verifying credentials…</>
+                  : <>{needsSetup ? "Save password & enter workspace" : t("Sign in")} <ArrowRight size={15} /></>}
               </Btn>
             </form>
-
-            <div className="mt-5 pt-4 border-t border-line dark:border-dline flex items-center justify-between gap-2 text-[11.5px] text-mute dark:text-dmute">
-              <span>Owner default: <code className="font-mono text-ink dark:text-dink">admin</code> / <code className="font-mono text-ink dark:text-dink">admin123</code></span>
-              <button
-                type="button"
-                onClick={() => { setUsername("admin"); setPassword("admin123"); setErr(null); }}
-                className="text-[11.5px] font-semibold text-pine-700 dark:text-pine-300 hover:underline shrink-0 cursor-pointer"
-              >
-                Fill owner
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-4">
-            {!showReq ? (
-              <div className="text-center">
-                <button onClick={() => setShowReq(true)} className="text-[12.5px] font-semibold text-pine-700 dark:text-pine-300 hover:underline inline-flex items-center gap-1.5">
-                  <PhoneCall size={13} /> Customer? Request read-only portal access
-                </button>
-              </div>
-            ) : (
-              <div className="card p-4 anim-pop">
-                <p className="font-display font-semibold text-sm flex items-center gap-1.5"><Send size={14} className="text-pine-600" /> Request Portal Access</p>
-                <p className="text-xs text-mute dark:text-dmute mt-1">Your account will be linked by the shop owner before you can view bills and payment history.</p>
-                <div className="grid grid-cols-2 gap-2 mt-3">
-                  <input className="inp" placeholder="Full name" value={rn} onChange={(e) => setRn(e.target.value)} />
-                  <input className="inp" placeholder="10-digit mobile" value={rm} onChange={(e) => setRm(e.target.value.replace(/\D/g, "").slice(0, 10))} />
-                </div>
-                <div className="flex justify-end gap-2 mt-3">
-                  <Btn size="sm" variant="ghost" onClick={() => setShowReq(false)}>Cancel</Btn>
-                  <Btn size="sm" onClick={() => {
-                    if (rn.trim().length < 3 || rm.length !== 10) { toast("Enter your full name and a 10-digit mobile number", "bad"); return; }
-                    const r = requestAccess(rn.trim(), rm);
-                    if (r) toast(r, "warn");
-                    else { toast("Request submitted. The shop owner will approve it shortly.", "ok"); setShowReq(false); setRn(""); setRm(""); }
-                  }}>Submit Request</Btn>
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="mt-6 pt-4 border-t border-line dark:border-dline flex flex-wrap items-center justify-center gap-2 text-[11.5px] text-mute dark:text-dmute">

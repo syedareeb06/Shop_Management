@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import {
-  Users, UserPlus, Milk, PackageOpen, Wallet, TrendingUp, TrendingDown, IndianRupee, Banknote,
+  Users, Milk, PackageOpen, Wallet, TrendingUp, TrendingDown, IndianRupee, Banknote,
   Smartphone, Landmark, AlertTriangle, Briefcase, Truck, Flame, ShoppingCart, ArrowUpRight,
   CheckCircle2, Lock, ChevronRight, Info, FileText, MapPin, ExternalLink,
 } from "lucide-react";
@@ -162,17 +162,17 @@ export default function Dashboard() {
           </div>
         </button>
 
-        <button onClick={() => nav("customers", { tab: "requests" })} className="card card-hover px-4 py-3 text-left flex items-center gap-3">
-          <span className={`p-2 rounded-[10px] shrink-0 ${d.pendingReq ? "bg-warn-100 text-warn-600 dark:bg-warn-500/15 dark:text-amber-300" : "bg-ok-100 text-ok-600 dark:bg-ok-500/15 dark:text-emerald-300"}`}>
-            <UserPlus size={15} />
+        <button onClick={() => nav("suppliers")} className="card card-hover px-4 py-3 text-left flex items-center gap-3">
+          <span className={`p-2 rounded-[10px] shrink-0 ${d.supPay > 0 ? "bg-warn-100 text-warn-600 dark:bg-warn-500/15 dark:text-amber-300" : "bg-ok-100 text-ok-600 dark:bg-ok-500/15 dark:text-emerald-300"}`}>
+            <Truck size={15} />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-mute dark:text-dmute">{tr("Portal Requests")}</span>
-              <Badge tone={d.pendingReq ? "warn" : "ok"}>{d.pendingReq ? "Action" : "Clear"}</Badge>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-mute dark:text-dmute">{tr("Suppliers")}</span>
+              <Badge tone={d.supPay > 0 ? "warn" : "ok"}>{d.supPay > 0 ? "Due" : "Settled"}</Badge>
             </div>
-            <p className="num font-display font-bold text-[16px] mt-0.5">{d.pendingReq} <span className="text-[11px] font-body font-normal text-mute">pending</span></p>
-            <p className="text-[11px] text-mute dark:text-dmute truncate">Customer portal access queue</p>
+            <p className="num font-display font-bold text-[16px] mt-0.5">{inr(d.supPay)}</p>
+            <p className="text-[11px] text-mute dark:text-dmute truncate">{db.suppliers.length} supplier accounts</p>
           </div>
         </button>
       </AnimatedContent>

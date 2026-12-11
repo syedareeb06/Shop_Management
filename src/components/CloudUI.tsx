@@ -76,7 +76,7 @@ export function CloudGate({ connecting }: { connecting: boolean }) {
             {err && <p className="text-xs text-bad-600 font-medium">{err}</p>}
             <Btn type="submit" className="w-full justify-center" disabled={busy}>{busy ? "Signing in…" : t("Connect Cloud")}</Btn>
             <p className="text-[11.5px] text-mute dark:text-dmute leading-relaxed">
-              This is the shop's Supabase account (created once in Supabase → Authentication → Users), not a ShopKhata staff login. After connecting, the usual login appears.
+              This is the shop's private Supabase cloud account (authenticated in Supabase). After connecting, only authorized shop owners and staff can sign in.
             </p>
           </form>
         )}

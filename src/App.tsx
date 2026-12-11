@@ -4,6 +4,7 @@ import Login from "./pages/Login";
 import Shell from "./pages/Shell";
 import LoadingScreen from "./components/LoadingScreen";
 import ClickSpark from "./components/reactbits/ClickSpark";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
 import CustomerProfile from "./pages/CustomerProfile";
@@ -16,7 +17,6 @@ import Suppliers from "./pages/Suppliers";
 import Expenses from "./pages/Expenses";
 import CashBook from "./pages/CashBook";
 import Reports from "./pages/Reports";
-import CustomerPortal from "./pages/CustomerPortal";
 import { WhatsAppPage, ExcelPage, AuditPage, SettingsPage } from "./pages/SystemPages";
 import { AboutPage, TermsPage } from "./pages/InfoPages";
 import { EmptyState, Btn } from "./components/ui";
@@ -79,8 +79,7 @@ export default function App() {
     if (cloudPhase === "signed-out") return <CloudGate connecting={false} />;
     if (cloudPhase === "ready" && cloudSync === "conflict") return <ConflictPanel />;
     if (entering) return <LoadingScreen label="Opening your workspace…" />;
-    if (!sessionUserId || !user) return <Login />;
-    if (user.role === "customer") return <CustomerPortal />;
+    if (!sessionUserId || !user || user.role === "customer") return <Login />;
 
     const allowed = ROUTE_ROLES[route];
     if (!allowed || !allowed.includes(user.role)) {
@@ -122,22 +121,30 @@ export default function App() {
       }
     })();
 
-    return <Shell>{page}</Shell>;
+    return (
+      <Shell>
+        <ErrorBoundary key={route} onResetRoute={() => nav("dashboard")}>
+          {page}
+        </ErrorBoundary>
+      </Shell>
+    );
   })();
 
   return (
-    <ClickSpark
-      sparkColor={["#1f7350", "#e0a93e", "#34d399"]}
-      sparkCount={7}
-      sparkRadius={15}
-      sparkSize={6}
-      glow={0.18}
-      duration={320}
-      layer="back"
-      disabled={reduced}
-      style={{ height: "auto", minHeight: "100vh" }}
-    >
-      {view}
-    </ClickSpark>
+    <ErrorBoundary fallbackTitle="ShopKhata hit an unexpected error">
+      <ClickSpark
+        sparkColor={["#1f7350", "#e0a93e", "#34d399"]}
+        sparkCount={7}
+        sparkRadius={15}
+        sparkSize={6}
+        glow={0.18}
+        duration={320}
+        layer="back"
+        disabled={reduced}
+        style={{ height: "auto", minHeight: "100vh" }}
+      >
+        {view}
+      </ClickSpark>
+    </ErrorBoundary>
   );
 }

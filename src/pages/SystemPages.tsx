@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Send, MessageCircle, Copy, Download, Upload, FileUp, FileDown, Database, RotateCcw, UserPlus, ShieldCheck, Save } from "lucide-react";
+import { Send, MessageCircle, Copy, Download, Upload, FileUp, FileDown, Database, RotateCcw, UserPlus, ShieldCheck, Save, KeyRound } from "lucide-react";
 import { useApp, useDb } from "../lib/store";
 import { PageHead } from "./Shell";
-import { Btn, Card, CardHead, Badge, Field, TableWrap, SearchBox, Avatar, Pagination, Confirm, StatusBadge, MonthNav } from "../components/ui";
+import { Btn, Card, CardHead, Badge, Field, TableWrap, SearchBox, Avatar, Pagination, Confirm, StatusBadge, MonthNav, Modal } from "../components/ui";
 import { inr, fmtDateFull, waLink, billMessage, reminderMessage, downloadText, todayISO as fToday } from "../lib/format";
 import { customerBalance, monthNow, addMonths, monthLabel, todayISO, monthSummary } from "../lib/calc";
 import { exportXLSX, importXLSX, validateCustomers, validateProducts, validateMilk, buildMilkSheets } from "../lib/excel";
 import { buildSeed } from "../lib/seed";
-import type { Role, Bill } from "../lib/types";
+import { isHashedPassword } from "../lib/auth";
+import type { Role, Bill, User } from "../lib/types";
 import { CloudCard } from "../components/CloudUI";
 
 /* ================= WHATSAPP — bulk monthly payment messages ================= */
@@ -366,13 +367,17 @@ export function AuditPage() {
 /* ================= SETTINGS ================= */
 export function SettingsPage() {
   const db = useDb();
-  const { saveSettings, addUser, toggleUserActive, importBackup, resetDemo, toast, currentUser } = useApp();
+  const { saveSettings, addUser, changeUserPassword, toggleUserActive, importBackup, resetDemo, toast, currentUser } = useApp();
   const [s, setS] = useState({ ...db.settings });
   const [u, setU] = useState({ name: "", username: "", password: "", role: "cashier" as Role });
   const [resetOpen, setResetOpen] = useState(false);
   const [toggleTarget, setToggleTarget] = useState<{ id: string; name: string; active: boolean } | null>(null);
+  const [pwdTarget, setPwdTarget] = useState<User | null>(null);
+  const [pwdForm, setPwdForm] = useState({ current: "", next: "", confirm: "" });
   const restoreRef = useRef<HTMLInputElement>(null);
-  const isOwner = currentUser()?.role === "owner";
+  const me = currentUser();
+  const isOwner = me?.role === "owner";
+  const hasLegacyPwd = db.users.some((x) => x.role !== "customer" && x.password && !isHashedPassword(x.password));
 
   useEffect(() => { setS({ ...db.settings }); }, [db.settings]);
 
@@ -418,14 +423,26 @@ export function SettingsPage() {
 
           {isOwner && (
             <Card>
-              <CardHead title="User accounts" sub="Only the owner can create staff logins" right={<Badge tone="pine"><ShieldCheck size={11} /> owner only</Badge>} />
+              <CardHead title="User accounts" sub="Only the owner can create logins & reset passwords (stored salted PBKDF2-hashed)" right={<Badge tone="pine"><ShieldCheck size={11} /> owner only</Badge>} />
+              {hasLegacyPwd && (
+                <div className="mx-4 mb-2 rounded-[10px] bg-warn-100 dark:bg-warn-500/15 text-warn-600 dark:text-amber-300 text-[11.5px] px-3 py-2 font-medium">
+                  Some older accounts still have legacy unhashed passwords. Change their passwords below or ask them to sign in once to auto-upgrade.
+                </div>
+              )}
               <div className="px-4 pb-2 space-y-1">
                 {db.users.filter((x) => x.role !== "customer").map((x) => (
-                  <div key={x.id} className="flex items-center gap-2.5 py-1.5">
+                  <div key={x.id} className="flex items-center gap-2 py-1.5">
                     <Avatar name={x.name} size={28} />
                     <span className={`text-[13px] font-semibold flex-1 truncate ${!x.active ? "line-through text-mute" : ""}`}>{x.name}</span>
                     <span className="num text-[11.5px] text-mute">{x.username}</span>
                     <Badge tone={x.role === "owner" ? "cream" : x.role === "manager" ? "pine" : "neutral"}>{x.role}</Badge>
+                    <button
+                      onClick={() => { setPwdTarget(x); setPwdForm({ current: "", next: "", confirm: "" }); }}
+                      title="Change password"
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-line dark:border-dline text-pine-700 dark:text-pine-300 hover:bg-pine-50 dark:hover:bg-dcard2 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <KeyRound size={11} /> Password
+                    </button>
                     {x.role !== "owner" && (
                       <button
                         onClick={() => setToggleTarget({ id: x.id, name: x.name, active: x.active })}
@@ -441,19 +458,49 @@ export function SettingsPage() {
                 <div className="grid grid-cols-2 gap-2.5 mt-3">
                   <input className="inp" placeholder="Full name" value={u.name} onChange={(e) => setU({ ...u, name: e.target.value })} />
                   <input className="inp" placeholder="Username" value={u.username} onChange={(e) => setU({ ...u, username: e.target.value })} />
-                  <input className="inp" placeholder="Password (min 6)" value={u.password} onChange={(e) => setU({ ...u, password: e.target.value })} />
+                  <input type="password" className="inp" placeholder="Password (min 6)" value={u.password} onChange={(e) => setU({ ...u, password: e.target.value })} />
                   <select className="inp" value={u.role} onChange={(e) => setU({ ...u, role: e.target.value as Role })}>
                     <option value="manager">Manager</option><option value="cashier">Cashier</option><option value="milkstaff">Milk / Data entry</option>
                   </select>
                 </div>
                 <div className="flex justify-end mt-3">
-                  <Btn size="sm" onClick={() => { const err = addUser(u); if (err) toast(err, "bad"); else setU({ name: "", username: "", password: "", role: "cashier" }); }}><UserPlus size={13} /> Create account</Btn>
+                  <Btn size="sm" onClick={async () => { const err = await addUser(u); if (err) toast(err, "bad"); else setU({ name: "", username: "", password: "", role: "cashier" }); }}><UserPlus size={13} /> Create account</Btn>
                 </div>
               </div>
             </Card>
           )}
         </div>
       </div>
+      <Modal
+        open={!!pwdTarget}
+        onClose={() => setPwdTarget(null)}
+        title={`Change password — ${pwdTarget?.name}`}
+        sub={`Username: ${pwdTarget?.username}`}
+      >
+        <div className="space-y-3">
+          {pwdTarget?.id === me?.id && pwdTarget?.password && (
+            <Field label="Current password">
+              <input type="password" className="inp" value={pwdForm.current} onChange={(e) => setPwdForm({ ...pwdForm, current: e.target.value })} autoFocus />
+            </Field>
+          )}
+          <Field label="New password (min 6 characters)">
+            <input type="password" className="inp" value={pwdForm.next} onChange={(e) => setPwdForm({ ...pwdForm, next: e.target.value })} autoFocus={pwdTarget?.id !== me?.id} />
+          </Field>
+          <Field label="Confirm new password">
+            <input type="password" className="inp" value={pwdForm.confirm} onChange={(e) => setPwdForm({ ...pwdForm, confirm: e.target.value })} />
+          </Field>
+        </div>
+        <div className="flex justify-end gap-2 mt-5">
+          <Btn variant="outline" onClick={() => setPwdTarget(null)}>Cancel</Btn>
+          <Btn onClick={async () => {
+            if (!pwdTarget) return;
+            if (pwdForm.next !== pwdForm.confirm) { toast("Passwords do not match", "bad"); return; }
+            const err = await changeUserPassword(pwdTarget.id, pwdForm.next, pwdForm.current);
+            if (err) toast(err, "bad");
+            else setPwdTarget(null);
+          }}>Update password</Btn>
+        </div>
+      </Modal>
       <Confirm open={resetOpen} onClose={() => setResetOpen(false)} danger yesLabel="Yes, clear everything"
         title="Reset all shop data?"
         sub="Are you sure you are doing this right? All current records (customers, milk entries, sales, payments, staff, suppliers, expenses and bills) will be cleared to start fresh."
