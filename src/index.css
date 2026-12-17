@@ -190,6 +190,12 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .dark .mcell-absent { background: rgba(192,68,55,.16) !important; color: #e58f84 !important; }
 .mcell-zero { color: var(--color-mute); }
 
+/* Prevent iOS/Android touch auto-zoom on inputs without changing desktop/laptop sizing */
+@media (hover: none) and (pointer: coarse) and (max-width: 767px) {
+  .inp { font-size: 16px; }
+  .mcell { font-size: 16px; }
+}
+
 /* keyboard shortcut chip */
 .kbd {
   display: inline-flex; align-items: center; gap: 2px;

@@ -71,9 +71,11 @@ function GlobalSearch() {
   const role = useApp((s) => s.currentUser()?.role ?? "cashier");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [sel, setSel] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const mobileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onMouse = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
@@ -126,11 +128,61 @@ function GlobalSearch() {
   const runItem = (r: (typeof results)[number]) => {
     r.go();
     setOpen(false);
+    setMobileOpen(false);
     setQ("");
     inputRef.current?.blur();
+    mobileInputRef.current?.blur();
   };
 
   return (
+    <>
+    <div className="md:hidden">
+      <button
+        type="button"
+        onClick={() => { setMobileOpen(true); setTimeout(() => mobileInputRef.current?.focus(), 20); }}
+        aria-label="Open search"
+        title="Search ledger, customers, items"
+        className="p-2 rounded-[10px] hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors cursor-pointer"
+      >
+        <Search size={17} />
+      </button>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 bg-pine-950/55 backdrop-blur-[2px] flex items-start justify-center p-3 pt-4" onClick={() => setMobileOpen(false)}>
+          <div className="card w-full max-w-md p-2 anim-pop shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="relative flex items-center gap-1.5">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
+              <input
+                ref={mobileInputRef}
+                className="inp pl-9 pr-9 !py-2 !rounded-[10px]"
+                placeholder="Search ledger, customers, items…"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setMobileOpen(false);
+                  if (e.key === "Enter" && results[sel]) { e.preventDefault(); runItem(results[sel]); }
+                }}
+              />
+              <button type="button" onClick={() => { if (q) setQ(""); else setMobileOpen(false); }} aria-label="Close search" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute hover:text-ink dark:hover:text-dink p-1 cursor-pointer">
+                <X size={15} />
+              </button>
+            </div>
+            <div className="mt-2 max-h-[60vh] overflow-y-auto divide-y divide-line/50 dark:divide-dline/50">
+              {results.length === 0 && <p className="text-xs text-mute dark:text-dmute px-3 py-4 text-center">No matches for “{q}”.</p>}
+              {results.map((r, i) => (
+                <button type="button" key={i} onClick={() => runItem(r)} className="w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-lg text-left hover:bg-pine-50 dark:hover:bg-dcard2 transition-colors cursor-pointer">
+                  <span className="p-1.5 rounded-lg bg-pine-100 text-pine-700 dark:bg-pine-900/50 dark:text-pine-200 shrink-0"><r.icon size={13} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold truncate">{r.label}</span>
+                    <span className="block text-[11px] text-mute dark:text-dmute truncate">{r.sub}</span>
+                  </span>
+                  <Badge tone={r.kind === "Action" ? "cream" : "neutral"} className="ml-auto shrink-0">{r.kind}</Badge>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
     <div ref={box} className="relative hidden md:block w-[290px] lg:w-[340px]">
       <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" />
       <input
@@ -176,6 +228,7 @@ function GlobalSearch() {
         </div>
       )}
     </div>
+    </>
   );
 }
 
@@ -198,7 +251,7 @@ function NotifBell() {
         {list.length > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-bad-500 pulse-dot ring-2 ring-paper dark:ring-dpaper" />}
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-[330px] card p-1.5 z-40 anim-pop shadow-2xl">
+        <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.25rem] sm:top-full sm:mt-2 w-auto sm:w-[330px] card p-1.5 z-40 anim-pop shadow-2xl">
           <div className="px-3 py-2 flex items-center justify-between border-b border-line dark:border-dline mb-1">
             <span className="text-[11px] font-bold uppercase tracking-widest text-mute dark:text-dmute">Action Center</span>
             <Badge tone={list.length ? "bad" : "ok"}>{list.length} {list.length === 1 ? "item" : "items"}</Badge>

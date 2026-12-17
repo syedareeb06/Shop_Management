@@ -205,8 +205,8 @@ function MilkSheet() {
                   </th>
                 );
               })}
-              <th className="px-3 py-2 text-right border-b border-l border-line dark:border-dline text-[11px] uppercase tracking-wider text-mute sticky right-[76px] bg-paper dark:bg-dcard z-10">Total L</th>
-              <th className="px-3 py-2 text-right border-b border-line dark:border-dline text-[11px] uppercase tracking-wider text-mute sticky right-0 bg-paper dark:bg-dcard z-10">Amount</th>
+              <th className="px-3 py-2 text-right border-b border-l border-line dark:border-dline text-[11px] uppercase tracking-wider text-mute md:sticky md:right-[76px] bg-paper dark:bg-dcard z-10">Total L</th>
+              <th className="px-3 py-2 text-right border-b border-line dark:border-dline text-[11px] uppercase tracking-wider text-mute md:sticky md:right-0 bg-paper dark:bg-dcard z-10">Amount</th>
             </tr>
           </thead>
           <tbody>
@@ -237,8 +237,8 @@ function MilkSheet() {
                     </td>
                   );
                 })}
-                <td className="num font-bold text-right px-3 border-b border-l border-line dark:border-dline sticky right-[76px] bg-card dark:bg-dcard">{qty(m.litres)}</td>
-                <td className="num font-bold text-right px-3 border-b border-line dark:border-dline text-pine-700 dark:text-pine-300 sticky right-0 bg-card dark:bg-dcard">{inr(m.amount)}</td>
+                <td className="num font-bold text-right px-3 border-b border-l border-line dark:border-dline md:sticky md:right-[76px] bg-card dark:bg-dcard">{qty(m.litres)}</td>
+                <td className="num font-bold text-right px-3 border-b border-line dark:border-dline text-pine-700 dark:text-pine-300 md:sticky md:right-0 bg-card dark:bg-dcard">{inr(m.amount)}</td>
               </tr>
             ))}
             {customers.length === 0 && (
@@ -336,10 +336,10 @@ function RateForm({ open, onClose, editing }: { open: boolean; onClose: () => vo
   const [f, setF] = useState({ startDate: editing?.startDate ?? `${monthNow()}-01`, rate: editing?.rate ?? 60, customerId: editing?.customerId ?? "" });
   return (
     <Modal open={open} onClose={onClose} title={editing ? "Edit milk rate" : "New milk rate"} sub="Old entries keep the rate they were saved with — history is never recalculated">
-      <div className="grid grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <Field label="Starts from"><input type="date" className="inp" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} /></Field>
         <Field label="Rate per litre (₹)"><input type="number" className="inp" value={f.rate} onChange={(e) => setF({ ...f, rate: +e.target.value || 0 })} /></Field>
-        <Field label="Applies to" className="col-span-2">
+        <Field label="Applies to" className="sm:col-span-2">
           <select className="inp" value={f.customerId} onChange={(e) => setF({ ...f, customerId: e.target.value })}>
             <option value="">All customers (shop default)</option>
             {db.customers.map((c) => <option key={c.id} value={c.id}>{c.name} — special rate</option>)}

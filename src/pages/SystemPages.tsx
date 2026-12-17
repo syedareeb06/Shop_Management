@@ -456,7 +456,7 @@ export function SettingsPage() {
                 ))}
               </div>
               <div className="px-4 pb-4 pt-2 border-t border-line dark:border-dline">
-                <div className="grid grid-cols-2 gap-2.5 mt-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
                   <input className="inp" placeholder="Full name" value={u.name} onChange={(e) => setU({ ...u, name: e.target.value })} />
                   <input className="inp" placeholder="Username" value={u.username} onChange={(e) => setU({ ...u, username: e.target.value })} />
                   <input type="password" className="inp" placeholder="Password (min 6)" value={u.password} onChange={(e) => setU({ ...u, password: e.target.value })} />

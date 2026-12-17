@@ -72,12 +72,12 @@ function StockModal({ product, onClose }: { product: Product; onClose: () => voi
   const [note, setNote] = useState("");
   return (
     <Modal open onClose={onClose} title={`Stock — ${product.name}`} sub={`Currently ${qty(product.stock)} ${product.unit} · alert below ${qty(product.minStock)} ${product.unit}`}>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         {([["in", "Stock in", "ok"], ["out", "Stock out", "bad"], ["adjust", "Adjust ±", "warn"]] as const).map(([t, label]) => (
-          <button key={t} onClick={() => setType(t)} className={`px-3 py-2.5 rounded-[10px] text-[13px] font-semibold border transition-all ${type === t ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline hover:border-pine-400"}`}>{label}</button>
+          <button type="button" key={t} onClick={() => setType(t)} className={`px-3 py-2.5 rounded-[10px] text-[13px] font-semibold border transition-all cursor-pointer ${type === t ? "bg-pine-700 text-white border-pine-700" : "border-line dark:border-dline hover:border-pine-400"}`}>{label}</button>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-3 mt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
         <Field label={type === "adjust" ? "Adjustment (+/−)" : `Quantity (${product.unit})`}>
           <input type="number" step="0.25" className="inp" value={amount} onChange={(e) => setAmount(+e.target.value || 0)} autoFocus />
         </Field>
